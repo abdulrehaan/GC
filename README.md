@@ -1,5 +1,7 @@
 # GenCopy
 
+**Live site:** [gencopy-studio.vercel.app](https://gencopy-studio.vercel.app)
+
 GenCopy is an AI marketing studio. Enter a product name and target audience, pick a content type and tone, and it writes the marketing copy and creates a matching concept image.
 
 It uses open-weight models through hosted APIs that offer free usage allowances.
