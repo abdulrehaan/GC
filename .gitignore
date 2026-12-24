@@ -1,2 +1,15 @@
-.env
+# Keys
+.env*
+!.env.example
+
+# Next.js and Node
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# Python (main branch)
 __pycache__/
+.venv/
