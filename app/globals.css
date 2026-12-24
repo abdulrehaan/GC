@@ -37,6 +37,18 @@
 [data-reveal] { transition: opacity 0.7s var(--ease-settle), translate 0.7s var(--ease-settle); transition-delay: var(--delay, 0ms); }
 [data-reveal="hidden"] { opacity: 0; translate: var(--from, 0 44px); }
 
+/* ── Logo: the G is drawn, then the marker crosses it ── */
+.logo-animated .logo-g { animation: logo-draw 0.65s 0.1s cubic-bezier(0.6, 0, 0.3, 1) backwards; }
+.logo-animated .logo-bar { animation: logo-mark 0.4s 0.68s var(--ease-settle) backwards; }
+.logo-animated .logo-name { animation: logo-name 0.5s 0.3s ease-out backwards; }
+@keyframes logo-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes logo-mark { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes logo-mark-again { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes logo-name { from { opacity: 0; } }
+@media (hover: hover) {
+  .logo-animated:hover .logo-bar { animation: logo-mark-again 0.45s var(--ease-settle); }
+}
+
 /* ── Hero ── */
 .hero-copy > * { animation: rise 0.7s var(--ease-settle) backwards; }
 .hero-copy > :nth-child(2) { animation-delay: 0.08s; }

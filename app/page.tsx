@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Logo } from "@/components/Logo";
 import { Reveal } from "@/components/Reveal";
 import { Studio } from "@/components/Studio";
 
@@ -26,7 +27,7 @@ export default function Home() {
       <main className="mx-auto max-w-[1180px] px-5 sm:px-8">
         <section className="hero grid items-center gap-12 pt-8 pb-20 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <p className="mb-10 font-display text-2xl font-extrabold tracking-tight">GenCopy</p>
+            <Logo animated className="mb-10 text-[1.75rem]" />
             <div className="hero-copy">
               <h1 className="text-[clamp(2.8rem,6.4vw,5rem)] font-extrabold">
                 Name the product. <span className="mark">Get the ad.</span>
@@ -103,7 +104,9 @@ export default function Home() {
         </Reveal>
       </main>
       <footer className="mx-auto max-w-[1180px] px-5 py-12 text-soft sm:px-8">
-        GenCopy. Your brief is sent to Groq and Cloudflare to write the copy and make the image.
+        <Logo className="mb-3 text-xl text-ink" />
+        <br />
+        Your brief is sent to Groq and Cloudflare to write the copy and make the image.
       </footer>
     </>
   );
