@@ -1,6 +1,6 @@
 # GenCopy
 
-GenCopy is an AI marketing studio built with Streamlit. Enter your product details, pick a tone and a content type, and it writes the marketing copy and creates a matching concept image.
+GenCopy is an AI marketing studio built with Streamlit. Enter a product name and target audience, pick a tone and a content type, and it writes the marketing copy and creates a matching concept image.
 
 It uses open-weight models through hosted APIs that offer free usage allowances.
 
@@ -10,7 +10,8 @@ It uses open-weight models through hosted APIs that offer free usage allowances.
 - **Three tones:** Professional, Persuasive and Friendly
 - **SEO keywords:** optional, worked into the copy
 - **Product images:** optional AI-generated concept images that you can download as PNG
-- **Fact-focused prompts:** the model is told to use only the details you provide
+- **Minimal input:** no product description needed, the app writes it for you
+- **Cautious prompts:** the model is told to avoid specific claims you did not provide
 - **Independent image step:** if the image fails, you still get your copy
 
 ## Tech stack
@@ -132,7 +133,7 @@ GC/
 
 ## Limitations
 
-- The AI can still add claims you didn't provide. Check all copy before publishing it.
+- The AI only sees the product name, audience and keywords, so it guesses typical features. Check all copy against the real product before publishing it.
 - Images are AI-generated concepts, not photos of your actual product. Text and logos in them may be wrong.
 - Free allowances are limited and can change. See [Groq rate limits](https://console.groq.com/docs/rate-limits) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 - Product details are sent to Groq, and to Cloudflare when images are on. Don't enter confidential information.

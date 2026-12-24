@@ -12,7 +12,7 @@ FORMAT_GUIDES = {
     "Product Description": """Write ONE product description of 100-160 words for an online store page.
 - Open with a bold one-line headline.
 - Follow with a short paragraph on who it is for and why it helps.
-- Then list 3-5 bullets, each linking a stated feature to its benefit.
+- Then list 3-5 bullets, each on a benefit this kind of product typically offers.
 - End with one closing sentence. No hashtags.""",
     "Promotional Email": """Write ONE promotional email of 120-200 words.
 - First line: "**Subject:** " followed by a subject line under 60 characters.
@@ -29,7 +29,6 @@ def create_prompt(data, tone, content_type):
 
     return f"""PRODUCT DETAILS
 Product: {data["product"]}
-Description: {data["description"]}
 Audience: {data["audience"]}
 SEO keywords: {keywords}
 
@@ -40,13 +39,12 @@ TONE: {tone}
 {TONE_GUIDES[tone]}
 
 FACTS (most important)
-- The product details above are the only facts you know about this product.
-- Never add features, materials, included items, numbers, prices, discounts, guarantees, delivery terms, reviews or results that are not stated there.
-- Never claim limited stock, a deadline or popularity unless it is stated there.
-- Do not add plausible-sounding extras. Unless stated, avoid claims about health or comfort (e.g. "reduces eye strain"), quality (e.g. "flicker-free", "long-lasting", "sleek"), ease or speed (e.g. "foolproof", "in minutes"), completeness (e.g. "everything you need") and outcomes (e.g. "better grades").
+- You only know the product name, audience and keywords above. Work out what kind of product it is from them.
+- Write about what this kind of product is generally used for and how that helps the audience. Keep it general.
+- Never state specifics you were not given: materials, sizes, colours, technical specs, included items, numbers, prices, discounts, guarantees, delivery terms, certifications, reviews or results.
+- Never claim limited stock, a deadline, popularity, or health or performance results unless stated above.
 - Do not mention buttons, links or a company or team name. Sign off emails with only "Best regards".
-- Before answering, check every sentence and remove any claim the product details do not support.
-- If there are few details, write less and use fewer bullets. Describe how the stated features help the audience instead of inventing new ones.
+- Before answering, check every sentence and remove any specific claim the details above do not support.
 
 OUTPUT
 - Plain markdown only, no HTML.

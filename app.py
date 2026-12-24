@@ -197,11 +197,6 @@ with st.form("product_form"):
 
     with colA:
         product = st.text_input("Product Name*", placeholder="AeroFlex Performance Sportswear")
-        description = st.text_area(
-            "Product Description*",
-            height=140,
-            placeholder="Describe product features, benefits, and use cases..."
-        )
         audience = st.text_input("Target Audience*", placeholder="Athletes, gym-goers, fitness enthusiasts")
         keywords = st.text_input("SEO Keywords (optional)", placeholder="sportswear, activewear, gym clothing")
 
@@ -239,13 +234,13 @@ def to_display_markdown(text: str) -> str:
 # GENERATION
 # ────────────────────────────────────────────────
 if submit:
-    if not product or not description or not audience:
+    if not product.strip() or not audience.strip():
         st.error("Please fill all required fields.")
     else:
         st.session_state.pop("result", None)
         with st.spinner("Generating high-quality marketing content..."):
             try:
-                data = preprocess_inputs(product, description, audience, keywords)
+                data = preprocess_inputs(product, audience, keywords)
                 prompt = create_prompt(data, tone, content_type)
 
                 raw = generate_content(prompt)
@@ -253,7 +248,7 @@ if submit:
                     raise ValueError(raw)
 
                 final = apply_rules(clean_generated_text(raw), tone)
-                image = generate_product_image(data["product"], data["description"]) if want_image else None
+                image = generate_product_image(data["product"], data["keywords"]) if want_image else None
 
                 # Keep the result so it survives reruns (e.g. clicking Download)
                 st.session_state["result"] = {

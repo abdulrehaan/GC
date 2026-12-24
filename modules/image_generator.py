@@ -10,7 +10,7 @@ MODEL = "@cf/black-forest-labs/flux-1-schnell"  # Open model (Apache 2.0)
 MAX_PROMPT_CHARS = 2048
 
 
-def generate_product_image(product_name, description):
+def generate_product_image(product_name, keywords=""):
     """Return a PIL image, or None if it could not be generated."""
     if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
         print("Image generation skipped: Cloudflare keys are missing from .env")
@@ -18,9 +18,11 @@ def generate_product_image(product_name, description):
 
     prompt = (
         f"Realistic studio product photo of {product_name}, "
-        "white background, soft lighting, no text or logos. "
-        f"{description}"
-    )[:MAX_PROMPT_CHARS]
+        "white background, soft lighting, no text or logos."
+    )
+    if keywords:
+        prompt += f" Related keywords: {keywords}"
+    prompt = prompt[:MAX_PROMPT_CHARS]
 
     # The image is optional, so a failure must not block the copy
     try:
