@@ -19,7 +19,7 @@ FORMAT_GUIDES = {
 - Then a greeting, a short opening, 3-4 benefit bullets, a call to action and a sign-off.
 - Do not use placeholders such as [Name] or [Link]. No hashtags.""",
     "Ad Slogan": """Write exactly 5 different ad slogans as a numbered list.
-- Each slogan is at most 8 words.
+- Each slogan is at most 8 words, catchy, and built on one idea or feature. Do not list features or prices.
 - Output only the list: no headline, explanation, emojis or hashtags.""",
 }
 
@@ -30,7 +30,7 @@ def create_prompt(data, tone, content_type):
     return f"""PRODUCT DETAILS
 Product: {data["product"]}
 Audience: {data["audience"]}
-SEO keywords: {keywords}
+Key features and keywords: {keywords}
 
 TASK
 {FORMAT_GUIDES[content_type]}
@@ -39,7 +39,9 @@ TONE: {tone}
 {TONE_GUIDES[tone]}
 
 FACTS (most important)
-- You only know the product name, audience and keywords above. Work out what kind of product it is from them.
+- The key features and keywords above are true facts about the product. Build the copy around them and keep numbers exactly as written.
+- Beyond those, you only know the product name and audience. Work out what kind of product it is from them.
+- Mention every feature and price given (except in ad slogans). Base the bullets on them. Use fewer bullets rather than inventing a feature.
 - Write about what this kind of product is generally used for and how that helps the audience. Keep it general.
 - Never state specifics you were not given: materials, sizes, colours, technical specs, included items, numbers, prices, discounts, guarantees, delivery terms, certifications, reviews or results.
 - Never claim limited stock, a deadline, popularity, or health or performance results unless stated above.
@@ -48,6 +50,6 @@ FACTS (most important)
 
 OUTPUT
 - Plain markdown only, no HTML.
-- Use the SEO keywords naturally, if any are given.
+- Work the keywords in naturally for SEO, if any are given.
 - Output only the requested {content_type}: no notes, alternatives or extra content types.
 """

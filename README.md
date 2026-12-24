@@ -8,7 +8,7 @@ It uses open-weight models through hosted APIs that offer free usage allowances.
 
 - **Four content types:** social media post, product description, promotional email and ad slogans
 - **Three tones:** Professional, Persuasive and Friendly
-- **SEO keywords:** optional, worked into the copy
+- **Key features or keywords:** optional, treated as facts and worked into the copy
 - **Product images:** optional AI-generated concept images that you can download as PNG
 - **Minimal input:** no product description needed, the app writes it for you
 - **Cautious prompts:** the model is told to avoid specific claims you did not provide
@@ -133,7 +133,7 @@ GC/
 
 ## Limitations
 
-- The AI only sees the product name, audience and keywords, so it guesses typical features. Check all copy against the real product before publishing it.
+- The AI only sees the product name, audience and keywords, so it may guess typical features. Adding real key features reduces this. Check all copy against the real product before publishing it.
 - Images are AI-generated concepts, not photos of your actual product. Text and logos in them may be wrong.
 - Free allowances are limited and can change. See [Groq rate limits](https://console.groq.com/docs/rate-limits) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 - Product details are sent to Groq, and to Cloudflare when images are on. Don't enter confidential information.

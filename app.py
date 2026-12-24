@@ -198,7 +198,11 @@ with st.form("product_form"):
     with colA:
         product = st.text_input("Product Name*", placeholder="AeroFlex Performance Sportswear")
         audience = st.text_input("Target Audience*", placeholder="Athletes, gym-goers, fitness enthusiasts")
-        keywords = st.text_input("SEO Keywords (optional)", placeholder="sportswear, activewear, gym clothing")
+        keywords = st.text_input(
+            "Key Features or Keywords (optional)",
+            placeholder="3 brightness levels, USB charging, $24.99",
+            help="Real features and prices make the copy more accurate. The AI treats these as facts."
+        )
 
     with colB:
         tone = st.selectbox("Tone", ["Professional", "Persuasive", "Friendly"], index=1)
