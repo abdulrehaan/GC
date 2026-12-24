@@ -121,6 +121,6 @@ export async function POST(request: Request) {
   });
 
   return new Response(stream, {
-    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "Server-Timing": `groq;dur=${answeredIn};desc="${model}"` },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "Server-Timing": `copy;dur=${answeredIn};desc="${model === MODELS[0] ? "main" : "backup"}"` },
   });
 }

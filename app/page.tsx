@@ -104,9 +104,7 @@ export default function Home() {
         </Reveal>
       </main>
       <footer className="mx-auto max-w-[1180px] px-5 py-12 text-soft sm:px-8">
-        <Logo className="mb-3 text-xl text-ink" />
-        <br />
-        Your brief is sent to Groq and Cloudflare to write the copy and make the image.
+        <Logo className="text-xl text-ink" />
       </footer>
     </>
   );

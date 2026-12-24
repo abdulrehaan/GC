@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const ms = Math.round(performance.now() - startedAt);
     console.info(JSON.stringify({ event: "image", totalMs: ms }));
-    return new Response(image, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "Server-Timing": `cloudflare;dur=${ms}` } });
+    return new Response(image, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "Server-Timing": `image;dur=${ms}` } });
   } catch (error) {
     turn.refund();
     console.error("Image generation failed:", error instanceof Error ? error.message : error);
