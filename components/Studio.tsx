@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FORMATS, LIMITS, TONES, parseBrief, type Brief } from "@/lib/options";
-import { LEFT_HEADER, MAX_PER_WINDOW, WINDOW_MS } from "@/lib/rate-limit";
+import { MAX_PER_WINDOW, WINDOW_MS } from "@/lib/rate-limit";
 import { cleanDraft, partial } from "@/lib/text";
 import { Draft, type CopyState, type ImageState } from "./Draft";
 import { MiniLayout } from "./MiniLayout";
@@ -22,8 +22,6 @@ export function Studio() {
   const [received, setState] = useState<CopyState>("idle");
   const [error, setError] = useState("");
   const [image, setImage] = useState<ImageState>({ status: "off" });
-
-  const [left, setLeft] = useState<{ count: number } | null>(null); // Unknown until the first draft
 
   const draftRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -52,13 +50,6 @@ export function Studio() {
     const timer = setInterval(tick, 30);
     return () => clearInterval(timer);
   }, [raw]);
-
-  // Once a full window has passed since the last draft, every turn is available again
-  useEffect(() => {
-    if (!left) return;
-    const timer = setTimeout(() => setLeft(null), WINDOW_MS);
-    return () => clearTimeout(timer);
-  }, [left]);
 
   const state = received === "done" && shown < raw.length ? "writing" : received;
   const visible = received === "error" ? raw : partial(raw, shown);
@@ -109,8 +100,6 @@ export function Studio() {
     };
     try {
       const response = await post("/api/copy", body, signal);
-      const count = response.headers.get(LEFT_HEADER);
-      if (count !== null && !signal.aborted) setLeft({ count: Number(count) });
       if (!response.ok || !response.body) return fail(await readError(response));
 
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -216,11 +205,6 @@ export function Studio() {
             </button>
             <p id="limit-note" className="text-center text-[.95rem] text-soft">
               Free to use, up to {MAX_PER_WINDOW} drafts and {MAX_PER_WINDOW} images every {WINDOW_MS / 60_000} minutes.
-              {left && (
-                <strong className="mt-0.5 block font-semibold text-ink">
-                  {left.count} of {MAX_PER_WINDOW} drafts left
-                </strong>
-              )}
             </p>
           </div>
         </form>

@@ -1,7 +1,7 @@
 import Groq, { APIError, RateLimitError } from "groq-sdk";
 import { parseBrief } from "@/lib/options";
 import { createPrompt } from "@/lib/prompt";
-import { LEFT_HEADER, MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
+import { MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   if (!turn.ok) {
     return Response.json(
       { error: `You've used your ${MAX_PER_WINDOW} drafts for now. ${waitText(turn.minutes)}` },
-      { status: 429, headers: { "Retry-After": String(turn.minutes * 60), [LEFT_HEADER]: "0" } },
+      { status: 429, headers: { "Retry-After": String(turn.minutes * 60) } },
     );
   }
 
@@ -100,6 +100,6 @@ export async function POST(request: Request) {
   });
 
   return new Response(stream, {
-    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", [LEFT_HEADER]: String(turn.left) },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
