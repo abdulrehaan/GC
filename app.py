@@ -1,5 +1,4 @@
 from dotenv import load_dotenv
-import os
 import re
 import streamlit as st
 from io import BytesIO
@@ -24,99 +23,186 @@ st.set_page_config(
 )
 
 # ────────────────────────────────────────────────
-# MODERN PREMIUM DARK THEME + COLOR PALETTE
+# CLEAN DARK UI (NO GLASSMORPHISM)
 # ────────────────────────────────────────────────
 st.markdown("""
 <style>
-    body, .stApp {
-        background-color: #0a0e1a;
-        color: #f1f5f9;
-        font-family: 'Segoe UI', system-ui, sans-serif;
-    }
+/* Global */
+body, .stApp {
+    background-color: #0b1020;
+    color: #f8fafc;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}
 
-    .main-title {
-        text-align: center;
-        font-size: 52px;
-        font-weight: 900;
-        background: linear-gradient(90deg, #00d4ff, #7c3aed);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin: 20px 0 8px;
-    }
+/* Header */
+.main-title {
+    text-align: center;
+    font-size: 48px;
+    font-weight: 900;
+    color: #38bdf8;
+    margin: 20px 0 6px;
+}
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 18px;
+    margin-bottom: 36px;
+}
 
-    .subtitle {
-        text-align: center;
-        color: #94a3b8;
-        font-size: 20px;
-        margin-bottom: 40px;
-    }
+/* Labels */
+.stTextInput label,
+.stTextArea label,
+.stSelectbox label {
+    color: #e5e7eb !important;
+    font-size: 15px;
+    font-weight: 600;
+}
 
-    .output-box {
-        background: linear-gradient(145deg, #111827 0%, #0f172a 100%);
-        padding: 32px;
-        border-radius: 20px;
-        border: 1px solid #334155;
-        margin: 24px 0;
-        white-space: pre-wrap;
-    }
+/* Inputs – clean & readable */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox select {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+}
 
-    .output-title {
-        font-size: 28px;
-        font-weight: 800;
-        background: linear-gradient(90deg, #00eaff, #a78bfa);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 20px;
-    }
+/* Placeholder */
+.stTextInput input::placeholder,
+.stTextArea textarea::placeholder {
+    color: #64748b !important;
+}
 
-    .tag {
-        display: inline-block;
-        background: linear-gradient(90deg, #7c3aed, #00d4ff);
-        color: white;
-        padding: 8px 16px;
-        margin: 0 10px 10px 0;
-        border-radius: 50px;
-        font-size: 14px;
-        font-weight: 600;
-    }
+/* Focus */
+.stTextInput input:focus,
+.stTextArea textarea:focus,
+.stSelectbox select:focus {
+    outline: none;
+    border: 1px solid #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.25);
+}
 
-    .footer {
-        text-align: center;
-        margin: 60px 0 30px;
-        color: #64748b;
-        font-size: 15px;
-        border-top: 1px solid #1e293b;
-        padding-top: 30px;
-    }
+
+/* FIX: Generate button visibility */
+.stButton > button {
+    background-color: #2563eb !important;   /* professional blue */
+    color: #ffffff !important;              /* white text */
+    font-size: 16px;
+    font-weight: 700;
+    padding: 14px 24px;
+    border-radius: 10px;
+    border: none;
+}
+
+/* Hover state */
+.stButton > button:hover {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+}
+
+/* Disabled state (important!) */
+.stButton > button:disabled {
+    background-color: #334155 !important;
+    color: #94a3b8 !important;
+}
+
+
+
+/* Output Box */
+.output-box {
+    background-color: #111827;
+    padding: 20px 22px;
+    border-radius: 14px;
+    border: 1px solid #1e293b;
+    margin: 14px 0;
+    line-height: 1.55;
+}
+
+/* Output Title */
+.output-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #38bdf8;
+    margin-bottom: 10px;
+}
+
+/* Tags */
+.tag {
+    display: inline-block;
+    background-color: #1e293b;
+    color: #e5e7eb;
+    padding: 6px 12px;
+    margin: 0 8px 8px 0;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Tight text spacing */
+.output-box p {
+    margin: 6px 0;
+}
+.output-box ul {
+    margin: 6px 0 6px 18px;
+}
+.output-box li {
+    margin: 4px 0;
+}
+
+/* Footer */
+.footer {
+    text-align: center;
+    margin: 50px 0 24px;
+    color: #64748b;
+    font-size: 14px;
+    border-top: 1px solid #1e293b;
+    padding-top: 20px;
+}
 </style>
 """, unsafe_allow_html=True)
 
 # ────────────────────────────────────────────────
 # HEADER
 # ────────────────────────────────────────────────
-st.markdown('<div class="main-title">GenCopy</div>', unsafe_allow_html=True)
-st.markdown(
-    '<div class="subtitle">AI-Powered Marketing Studio • Copy + Visuals • Built for Creators</div>',
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div style="text-align:center; margin-top:20px;">
+    <h1 style="
+        font-size:56px;
+        font-weight:900;
+        color:#4f9cff;
+        margin-bottom:8px;">
+        GenCopy
+    </h1>
+    <p style="
+        font-size:20px;
+        color:#94a3b8;
+        margin-top:0;">
+        AI-Powered Marketing Studio • Copy + Visuals • Built for Creators
+    </p>
+</div>
+""", unsafe_allow_html=True)
 
 # ────────────────────────────────────────────────
 # INPUT FORM
 # ────────────────────────────────────────────────
 st.markdown("### Enter Your Product Details")
 
-with st.form(key="product_form", clear_on_submit=False):
+with st.form("product_form"):
     colA, colB = st.columns([3, 2])
 
     with colA:
-        product = st.text_input("Product Name*", placeholder="e.g. Resistance Band Set")
+        product = st.text_input("Product Name*", placeholder="AeroFlex Performance Sportswear")
         description = st.text_area(
             "Product Description*",
-            height=130,
-            placeholder="High-quality resistance bands with handles, door anchor, carry bag..."
+            height=140,
+            placeholder="Describe product features, benefits, and use cases..."
         )
-        audience = st.text_input("Target Audience*", placeholder="Home workout enthusiasts")
-        keywords = st.text_input("SEO Keywords (optional)", placeholder="fitness, home gym")
+        audience = st.text_input("Target Audience*", placeholder="Athletes, gym-goers, fitness enthusiasts")
+        keywords = st.text_input("SEO Keywords (optional)", placeholder="sportswear, activewear, gym clothing")
 
     with colB:
         tone = st.selectbox("Tone", ["Professional", "Persuasive", "Friendly"], index=1)
@@ -126,14 +212,13 @@ with st.form(key="product_form", clear_on_submit=False):
             index=0
         )
 
-    submit_button = st.form_submit_button(
-        "✨ Generate Copy & Product Visual",
-        use_container_width=True,
-        type="primary"
+    submit = st.form_submit_button(
+        "✨ Generate Marketing Content",
+        use_container_width=True
     )
 
 # ────────────────────────────────────────────────
-# TEXT CLEANER
+# CLEAN TEXT
 # ────────────────────────────────────────────────
 def clean_generated_text(text: str) -> str:
     if not text:
@@ -144,24 +229,22 @@ def clean_generated_text(text: str) -> str:
     return text.strip()
 
 # ────────────────────────────────────────────────
-# GENERATION LOGIC
+# GENERATION
 # ────────────────────────────────────────────────
-if submit_button:
+if submit:
     if not product or not description or not audience:
-        st.error("Please complete Product Name, Description, and Target Audience.")
+        st.error("Please fill all required fields.")
     else:
-        with st.spinner("Crafting compelling copy & generating visual..."):
+        with st.spinner("Generating high-quality marketing content..."):
             try:
                 data = preprocess_inputs(product, description, audience, keywords)
                 prompt = create_prompt(data, tone, content_type)
 
-                raw_output = generate_content(prompt)
-                if raw_output.startswith("Groq API error"):
-                    raise ValueError(raw_output)
+                raw = generate_content(prompt)
+                if raw.startswith("Groq API error"):
+                    raise ValueError(raw)
 
-                cleaned = clean_generated_text(raw_output)
-                final_output = apply_rules(cleaned, tone)
-
+                final = apply_rules(clean_generated_text(raw), tone)
                 image = generate_product_image(product, data["description"])
 
                 st.success("Generation complete!")
@@ -173,14 +256,10 @@ if submit_button:
                     <div class="output-box">
                         <div class="output-title">Generated {content_type}</div>
                         <span class="tag">{tone}</span>
-                        <span class="tag">{content_type}</span>
-                        <br><br>
-                        {final_output.replace('\n', '<br>')}
+                        <span class="tag">{content_type}</span><br>
+                        {final.replace('\n', '<br>')}
                     </div>
                     """, unsafe_allow_html=True)
-
-                    st.markdown("#### 📋 Copy Text (ready to paste)")
-                    st.code(final_output, language="markdown")
 
                 with col_image:
                     st.markdown("#### Product Visual")
@@ -189,25 +268,23 @@ if submit_button:
                         buf = BytesIO()
                         image.save(buf, format="PNG")
                         st.download_button(
-                            label="Download High-Res Image",
-                            data=buf.getvalue(),
-                            file_name=f"{product.replace(' ', '_')}.png",
-                            mime="image/png",
+                            "Download Image",
+                            buf.getvalue(),
+                            f"{product.replace(' ', '_')}.png",
+                            "image/png",
                             use_container_width=True
                         )
                     else:
-                        st.info("Could not generate image – check Hugging Face API key.")
+                        st.info("Image generation unavailable.")
 
             except Exception as e:
-                st.error(
-                    f"Error during generation:\n{str(e)}\n\nPlease check API keys or try again."
-                )
+                st.error(str(e))
 
 # ────────────────────────────────────────────────
 # FOOTER
 # ────────────────────────────────────────────────
 st.markdown("""
 <div class="footer">
-    GenCopy • AI Marketing Studio • Powered by Groq & Hugging Face • Hyderabad • 2026
+    GenCopy • AI Marketing Studio • 2026
 </div>
 """, unsafe_allow_html=True)

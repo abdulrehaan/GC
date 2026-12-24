@@ -15,8 +15,6 @@ def create_prompt(data, tone, content_type):
 
    Busy pros & home warriors: Ditch memberships, build strength on your terms. Results in weeks!  
 
-   **Grab yours now – limited stock!** 👉 [Link]  
-
    #HomeWorkout #ResistanceBands #FitnessHack #NoGymNeeded #StrengthTraining
    """
 
