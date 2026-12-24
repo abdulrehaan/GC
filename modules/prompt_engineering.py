@@ -1,92 +1,55 @@
+TONE_GUIDES = {
+    "Professional": "Confident, clear and polished. No slang, no emojis, no exclamation marks.",
+    "Persuasive": "Benefit-led and energetic, with a strong reason to act. At most 3 emojis.",
+    "Friendly": "Warm, conversational and upbeat, like advice from a friend. At most 4 emojis.",
+}
+
+FORMAT_GUIDES = {
+    "Social Media Post": """Write ONE social media post of 80-150 words.
+- Open with a one-line bold hook.
+- Follow with a short paragraph, then 3-4 benefit bullets.
+- End with a call to action, then a final line of 4-6 relevant hashtags.""",
+    "Product Description": """Write ONE product description of 100-160 words for an online store page.
+- Open with a bold one-line headline.
+- Follow with a short paragraph on who it is for and why it helps.
+- Then list 3-5 bullets, each linking a stated feature to its benefit.
+- End with one closing sentence. No hashtags.""",
+    "Promotional Email": """Write ONE promotional email of 120-200 words.
+- First line: "**Subject:** " followed by a subject line under 60 characters.
+- Then a greeting, a short opening, 3-4 benefit bullets, a call to action and a sign-off.
+- Do not use placeholders such as [Name] or [Link]. No hashtags.""",
+    "Ad Slogan": """Write exactly 5 different ad slogans as a numbered list.
+- Each slogan is at most 8 words.
+- Output only the list: no headline, explanation, emojis or hashtags.""",
+}
+
+
 def create_prompt(data, tone, content_type):
-    # Few-shot example for Social Media Post (to guide "awestruck" style)
-    example_social = """
-   **Tired of gym commutes killing your motivation?** 😩🚗
+    keywords = data["keywords"] or "none given"
 
-   Imagine crushing full-body workouts from your couch – anytime!  
+    return f"""PRODUCT DETAILS
+Product: {data["product"]}
+Description: {data["description"]}
+Audience: {data["audience"]}
+SEO keywords: {keywords}
 
-   Meet our **Resistance Band Set** – your portable power gym! 💪  
+TASK
+{FORMAT_GUIDES[content_type]}
 
-   🔥 **Why it's a game-changer:**
-   - 5 bands up to **1040kg resistance** for progressive gains
-   - Non-slip handles + comfy ankle straps = zero hassle
-   - Door anchor for 50+ exercises anywhere
-   - Bonus carry bag & PDF guide to get started FAST  
+TONE: {tone}
+{TONE_GUIDES[tone]}
 
-   Busy pros & home warriors: Ditch memberships, build strength on your terms. Results in weeks!  
+FACTS (most important)
+- The product details above are the only facts you know about this product.
+- Never add features, materials, included items, numbers, prices, discounts, guarantees, delivery terms, reviews or results that are not stated there.
+- Never claim limited stock, a deadline or popularity unless it is stated there.
+- Do not add plausible-sounding extras. Unless stated, avoid claims about health or comfort (e.g. "reduces eye strain"), quality (e.g. "flicker-free", "long-lasting", "sleek"), ease or speed (e.g. "foolproof", "in minutes"), completeness (e.g. "everything you need") and outcomes (e.g. "better grades").
+- Do not mention buttons, links or a company or team name. Sign off emails with only "Best regards".
+- Before answering, check every sentence and remove any claim the product details do not support.
+- If there are few details, write less and use fewer bullets. Describe how the stated features help the audience instead of inventing new ones.
 
-   #HomeWorkout #ResistanceBands #FitnessHack #NoGymNeeded #StrengthTraining
-   """
-
-    base_rules = f"""
-   WRITING RULES:
-   - Tone: {tone} – make it exciting, relatable, and urgent.
-   - Start with a **bold hook** (question or pain point, 1 line max).
-   - Short paragraphs (2–4 lines) + 3–6 emojis for visual pop.
-   - **Bold** product name & key phrases.
-   - Bullet features/benefits: 4–6 punchy lines with action words.
-   - Build desire: 1–2 sentences on transformation/social proof.
-   - End with **urgent CTA** (e.g. "Grab now – limited!").
-   - For Social Media: 120–220 words + 5–8 targeted hashtags.
-   - Output plain markdown only – no HTML, no extras.
-   - Make it scroll-stopping: persuasive, benefit-first, fun!
-
-   EXAMPLE FOR SOCIAL POST (follow this style exactly):
-   {example_social}
-   """
-
-    if content_type == "Promotional Email":
-        return f"""
-   You are a conversion-obsessed email copywriter.
-
-   Write a full promotional email.
-
-   Product: {data['product']}
-   Description: {data['description']}
-   Audience: {data['audience']}
-   Keywords: {data['keywords']}
-
-   STRUCTURE:
-   - Subject: [Catchy + urgent]
-   - Greeting
-   - Hook para
-   - Product intro
-   - Features bullets
-   - Benefits para
-   - CTA para
-   - Sign-off
-
-   {base_rules}
-   - 250–350 words, mobile-friendly.
-   """
-
-    elif content_type == "Social Media Post":
-        return f"""
-   You are a viral social media copywriter (Instagram/FB expert).
-
-   Create one killer post.
-
-   Product: {data['product']}
-   Description: {data['description']}
-   Audience: {data['audience']}
-   Keywords: {data['keywords']}
-
-   {base_rules}
-   - Match the example's energy: hook → excitement → bullets → desire → CTA → hashtags.
-   - Use keywords naturally for SEO.
-   """
-
-    else:
-        return f"""
-   You are a pro copywriter.
-
-   Generate engaging {content_type}.
-
-   Product: {data['product']}
-   Description: {data['description']}
-   Audience: {data['audience']}
-   Keywords: {data['keywords']}
-
-   {base_rules}
-   - Clear structure, benefit-focused.
-   """
+OUTPUT
+- Plain markdown only, no HTML.
+- Use the SEO keywords naturally, if any are given.
+- Output only the requested {content_type}: no notes, alternatives or extra content types.
+"""

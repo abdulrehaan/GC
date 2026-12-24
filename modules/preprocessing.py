@@ -1,10 +1,8 @@
 import re
 
 def clean_text(text: str) -> str:
-    text = text.lower()
-    text = re.sub(r"[^a-zA-Z0-9,.\s]", "", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    # Only tidy whitespace: prices, accents, casing and non-English text matter
+    return re.sub(r"\s+", " ", text).strip()
 
 def preprocess_inputs(product, description, audience, keywords):
     return {

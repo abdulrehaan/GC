@@ -113,7 +113,7 @@ body, .stApp {
 
 
 /* Output Box */
-.output-box {
+.st-key-output_box {
     background-color: #111827;
     padding: 20px 22px;
     border-radius: 14px;
@@ -143,13 +143,13 @@ body, .stApp {
 }
 
 /* Tight text spacing */
-.output-box p {
+.st-key-output_box p {
     margin: 6px 0;
 }
-.output-box ul {
+.st-key-output_box ul {
     margin: 6px 0 6px 18px;
 }
-.output-box li {
+.st-key-output_box li {
     margin: 4px 0;
 }
 
@@ -228,6 +228,11 @@ def clean_generated_text(text: str) -> str:
     text = re.sub(r"\n{4,}", "\n\n", text)
     return text.strip()
 
+def to_display_markdown(text: str) -> str:
+    """Stop prices rendering as LaTeX and keep single line breaks."""
+    text = re.sub(r"(?<!\\)\$", r"\\$", text)
+    return re.sub(r"(?<!\n)\n(?!\n)", "  \n", text)
+
 # ────────────────────────────────────────────────
 # GENERATION
 # ────────────────────────────────────────────────
@@ -235,6 +240,7 @@ if submit:
     if not product or not description or not audience:
         st.error("Please fill all required fields.")
     else:
+        st.session_state.pop("result", None)
         with st.spinner("Generating high-quality marketing content..."):
             try:
                 data = preprocess_inputs(product, description, audience, keywords)
@@ -247,38 +253,50 @@ if submit:
                 final = apply_rules(clean_generated_text(raw), tone)
                 image = generate_product_image(product, data["description"])
 
+                # Keep the result so it survives reruns (e.g. clicking Download)
+                st.session_state["result"] = {
+                    "text": final,
+                    "image": image,
+                    "product": product,
+                    "tone": tone,
+                    "content_type": content_type,
+                }
                 st.success("Generation complete!")
-
-                col_text, col_image = st.columns([3, 2])
-
-                with col_text:
-                    st.markdown(f"""
-                    <div class="output-box">
-                        <div class="output-title">Generated {content_type}</div>
-                        <span class="tag">{tone}</span>
-                        <span class="tag">{content_type}</span><br>
-                        {final.replace('\n', '<br>')}
-                    </div>
-                    """, unsafe_allow_html=True)
-
-                with col_image:
-                    st.markdown("#### Product Visual")
-                    if image:
-                        st.image(image, use_column_width=True)
-                        buf = BytesIO()
-                        image.save(buf, format="PNG")
-                        st.download_button(
-                            "Download Image",
-                            buf.getvalue(),
-                            f"{product.replace(' ', '_')}.png",
-                            "image/png",
-                            use_container_width=True
-                        )
-                    else:
-                        st.info("Image generation unavailable.")
 
             except Exception as e:
                 st.error(str(e))
+
+# ────────────────────────────────────────────────
+# RESULT
+# ────────────────────────────────────────────────
+result = st.session_state.get("result")
+if result:
+    col_text, col_image = st.columns([3, 2])
+
+    with col_text:
+        with st.container(key="output_box"):
+            st.markdown(f"""
+            <div class="output-title">Generated {result["content_type"]}</div>
+            <span class="tag">{result["tone"]}</span>
+            <span class="tag">{result["content_type"]}</span>
+            """, unsafe_allow_html=True)
+            st.markdown(to_display_markdown(result["text"]))
+
+    with col_image:
+        st.markdown("#### Product Visual")
+        if result["image"]:
+            st.image(result["image"], width="stretch")
+            buf = BytesIO()
+            result["image"].save(buf, format="PNG")
+            st.download_button(
+                "Download Image",
+                buf.getvalue(),
+                f"{result['product'].replace(' ', '_')}.png",
+                "image/png",
+                use_container_width=True
+            )
+        else:
+            st.info("Image generation unavailable.")
 
 # ────────────────────────────────────────────────
 # FOOTER
