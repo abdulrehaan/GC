@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { INK, isColor, textOn } from "../lib/brand.ts";
+import { firstAvailable } from "../lib/fallback.ts";
 import { createImagePrompt } from "../lib/image-prompt.ts";
 import { EDITS, FORMATS, TONES, editsFor, parseBrief, parseEdit } from "../lib/options.ts";
 import { createEditPrompt, createPrompt } from "../lib/prompt.ts";
@@ -148,4 +149,22 @@ test("saved drafts survive damaged storage", () => {
   assert.deepEqual(parseRecent(JSON.stringify([good, null, 5, { ...good, text: "" }, { ...good, brief: {} }, { ...good, time: "x" }])), [good]);
   for (const bad of [null, "", "{", "{}", "null"]) assert.deepEqual(parseRecent(bad), []);
   assert.equal(parseRecent(JSON.stringify(Array(20).fill(good))).length, MAX_RECENT);
+});
+
+test("the backup model is used only when it can help", async () => {
+  const rules = { canRetry: (e: unknown) => e !== "bad key", waitOf: (e: unknown) => (typeof e === "number" ? e : Infinity) };
+  const run = (answers: Record<string, unknown>) => {
+    const tried: string[] = [];
+    const call = async (model: string) => {
+      tried.push(model);
+      if (answers[model] !== "ok") throw answers[model];
+      return "text";
+    };
+    return firstAvailable(["big", "small"], call, rules).then(({ model }) => ({ model, tried }), (error) => ({ error, tried }));
+  };
+  assert.deepEqual(await run({ big: "ok" }), { model: "big", tried: ["big"] });
+  assert.deepEqual(await run({ big: 900, small: "ok" }), { model: "small", tried: ["big", "small"] });
+  assert.deepEqual(await run({ big: 900, small: 5 }), { error: 5, tried: ["big", "small"] });
+  assert.deepEqual(await run({ big: 5, small: 900 }), { error: 5, tried: ["big", "small"] });
+  assert.deepEqual(await run({ big: "bad key", small: "ok" }), { error: "bad key", tried: ["big"] });
 });

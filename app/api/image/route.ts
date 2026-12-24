@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const startedAt = performance.now();
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
       method: "POST",
@@ -43,7 +44,9 @@ export async function POST(request: Request) {
     const image = Buffer.from(data?.result?.image ?? "", "base64");
     if (!image.length) throw new Error("No image in the response");
 
-    return new Response(image, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
+    const ms = Math.round(performance.now() - startedAt);
+    console.info(JSON.stringify({ event: "image", totalMs: ms }));
+    return new Response(image, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "Server-Timing": `cloudflare;dur=${ms}` } });
   } catch (error) {
     turn.refund();
     console.error("Image generation failed:", error instanceof Error ? error.message : error);

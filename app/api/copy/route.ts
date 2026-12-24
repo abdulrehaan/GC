@@ -1,19 +1,27 @@
-import Groq, { APIError, RateLimitError } from "groq-sdk";
+import Groq, { APIConnectionError, APIError, RateLimitError } from "groq-sdk";
+import { firstAvailable } from "@/lib/fallback";
 import { parseBrief, parseEdit } from "@/lib/options";
 import { createEditPrompt, createPrompt } from "@/lib/prompt";
 import { MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 
-const MODEL = "openai/gpt-oss-120b"; // Open-weight model (Apache 2.0)
+// Open-weight models (Apache 2.0). Each has its own free limit, so the second covers for the first
+const MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] as const;
+const TIMEOUT_MS = 8_000; // For each model to start answering
 const take = createLimiter();
+
+const waitOf = (error: unknown) => (error instanceof RateLimitError ? Number(error.headers?.get("retry-after")) || 0 : Infinity);
+
+/** Limits, outages and timeouts are worth trying on the other model. A bad key or request isn't. */
+const canRetry = (error: unknown) =>
+  error instanceof RateLimitError || error instanceof APIConnectionError || (error instanceof APIError && (error.status ?? 0) >= 500);
 
 /** Full details go to the server log. Visitors only see a short message. */
 function toMessage(error: unknown): { message: string; status: number } {
   console.error("Copy generation failed:", error instanceof Error ? error.message : error);
   if (error instanceof RateLimitError) {
-    const wait = Number(error.headers?.get("retry-after")) || 0;
-    return wait > 60
+    return waitOf(error) > 60
       ? { message: "The free usage limit has been reached. Please try again later.", status: 429 }
       : { message: "Too many requests. Wait a few seconds and try again.", status: 429 };
   }
@@ -45,14 +53,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const prompt = change.edit ? createEditPrompt(parsed.brief, change.edit) : createPrompt(parsed.brief);
+  // No automatic retries: the library would wait silently for as long as Groq asks
+  const groq = new Groq({ apiKey, maxRetries: 0, timeout: TIMEOUT_MS });
+  const startedAt = performance.now();
+  const elapsed = () => Math.round(performance.now() - startedAt);
+
   let completion;
+  let model: string;
   try {
-    completion = await new Groq({ apiKey, maxRetries: 1, timeout: 45_000 }).chat.completions.create(
+    ({ model, result: completion } = await firstAvailable(MODELS, (name) => groq.chat.completions.create(
       {
-        model: MODEL,
+        model: name,
         messages: [
           { role: "system", content: "You are a professional marketing copywriter." },
-          { role: "user", content: change.edit ? createEditPrompt(parsed.brief, change.edit) : createPrompt(parsed.brief) },
+          { role: "user", content: prompt },
         ],
         temperature: 0.5,
         top_p: 0.92,
@@ -61,13 +76,14 @@ export async function POST(request: Request) {
         stream: true,
       },
       { signal: request.signal },
-    );
+    ), { canRetry: (error) => !request.signal.aborted && canRetry(error), waitOf }));
   } catch (error) {
     turn.refund(); // Nothing was written, so it doesn't count
     const { message, status } = toMessage(error);
     return Response.json({ error: message }, { status });
   }
 
+  const answeredIn = elapsed();
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -90,6 +106,8 @@ export async function POST(request: Request) {
       } catch (error) {
         if (!request.signal.aborted) send({ error: toMessage(error).message });
       } finally {
+        // Timings only, never what the visitor wrote
+        console.info(JSON.stringify({ event: "copy", model, edit: change.edit?.kind ?? null, answeredMs: answeredIn, totalMs: elapsed(), finish }));
         try {
           controller.close();
         } catch {
@@ -103,6 +121,6 @@ export async function POST(request: Request) {
   });
 
   return new Response(stream, {
-    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "Server-Timing": `groq;dur=${answeredIn};desc="${model}"` },
   });
 }

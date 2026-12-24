@@ -26,7 +26,7 @@ It uses open-weight models through hosted APIs that offer free usage allowances.
 |---|---|
 | Framework | Next.js (App Router), React, TypeScript |
 | Styling | Tailwind CSS |
-| Text generation | [`openai/gpt-oss-120b`](https://console.groq.com/docs/model/openai/gpt-oss-120b) on Groq |
+| Text generation | [`openai/gpt-oss-120b`](https://console.groq.com/docs/model/openai/gpt-oss-120b) on Groq, with [`openai/gpt-oss-20b`](https://console.groq.com/docs/model/openai/gpt-oss-20b) as a backup when it is busy or over its limit |
 | Image generation | [FLUX.1 schnell](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/) on Cloudflare Workers AI |
 
 ## Getting started
