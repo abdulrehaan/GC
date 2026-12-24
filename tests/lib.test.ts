@@ -4,7 +4,8 @@ import { createImagePrompt } from "../lib/image-prompt.ts";
 import { FORMATS, TONES, parseBrief } from "../lib/options.ts";
 import { createPrompt } from "../lib/prompt.ts";
 import { createLimiter, visitorId } from "../lib/rate-limit.ts";
-import { cleanDraft, partial, toPlainText } from "../lib/text.ts";
+import { shorten, wrap } from "../lib/post-image.ts";
+import { cleanDraft, featureList, hookOf, partial, toPlainText } from "../lib/text.ts";
 
 const input = { product: " Crème  Brûlée Kit ", audience: "Home cooks", features: "4 ramekins, $19.99", format: "Ad Slogans", tone: "Friendly" };
 
@@ -89,4 +90,28 @@ test("visitors are identified by address", () => {
   assert.equal(id("2001:db8:1:2:aaaa::1"), id("2001:db8:1:2:bbbb::9"));
   assert.equal(id("::ffff:1.2.3.4"), "::ffff:1.2.3.4");
   assert.equal(id(), "unknown");
+});
+
+test("the headline is the draft's opening line", () => {
+  assert.equal(hookOf("**Light up your desk! 📚**\n\nMore text"), "Light up your desk!");
+  assert.equal(hookOf("**3 levels, 1 lamp ❤️**"), "3 levels, 1 lamp");
+  assert.equal(hookOf(""), "");
+  const long = hookOf("word ".repeat(40));
+  assert.ok(long.length <= 90 && long.endsWith("word"));
+});
+
+test("features are listed as typed and prices stay whole", () => {
+  assert.deepEqual(featureList("oak top, $1,299, ₹1,49,999, extra"), ["oak top", "$1,299", "₹1,49,999"]);
+  assert.deepEqual(featureList(""), []);
+});
+
+test("post text always fits its width", () => {
+  const measure = (text: string) => text.length;
+  assert.deepEqual(wrap("one two three", 7, measure), ["one two", "three"]);
+  assert.deepEqual(wrap("abcdefghij k", 4, measure), ["abcd", "efgh", "ij k"]);
+  assert.equal(shorten("abcdef", 4, measure), "abc…");
+});
+
+test("social posts get a photo in a real setting", () => {
+  assert.ok(createImagePrompt("Lamp", "$5", "Social Media Post").startsWith("Candid photograph of a lamp, in"));
 });

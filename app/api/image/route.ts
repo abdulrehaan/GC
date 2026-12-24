@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: createImagePrompt(parsed.brief.product, parsed.brief.features), steps: 4 }),
+      body: JSON.stringify({ prompt: createImagePrompt(parsed.brief.product, parsed.brief.features, parsed.brief.format), steps: 4 }),
       signal: AbortSignal.timeout(45_000),
     });
     if (response.status === 429) {

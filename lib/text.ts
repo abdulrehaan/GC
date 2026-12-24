@@ -28,3 +28,19 @@ export function toPlainText(markdown: string): string {
     .replace(/[ \t]+$/gm, "")
     .trim();
 }
+
+/** The opening line of a draft, short enough to use as a headline on an image. */
+export function hookOf(markdown: string, max = 90): string {
+  const line = toPlainText(markdown).split("\n").find((l) => l.trim()) ?? "";
+  const text = line
+    .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F\u20E3]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= max) return text;
+  return text.slice(0, max + 1).replace(/\s+\S*$/, "").slice(0, max);
+}
+
+/** The first few features exactly as typed. A comma inside a number, like $1,299, isn't a separator. */
+export function featureList(features: string, max = 3): string[] {
+  return features.split(/,(?!\d{2,3}(?:\D|$))/).map((f) => f.trim()).filter(Boolean).slice(0, max);
+}

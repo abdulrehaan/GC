@@ -196,7 +196,7 @@ export function Studio() {
 
           <label className="flex min-h-11 items-center gap-3 font-semibold">
             <input type="checkbox" checked={wantImage} onChange={(e) => setWantImage(e.target.checked)} className="size-5 accent-cobalt" />
-            Add a concept image
+            {form.format === "Social Media Post" ? "Create a post image" : "Add a concept image"}
           </label>
 
           <div className="grid gap-3">

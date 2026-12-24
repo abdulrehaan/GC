@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import type { Brief } from "@/lib/options";
-import { toPlainText } from "@/lib/text";
+import { hookOf, toPlainText } from "@/lib/text";
+import { PostImage } from "./PostImage";
 
 export type CopyState = "idle" | "waiting" | "writing" | "done" | "error";
 export type ImageState = { status: "off" | "loading" } | { status: "done"; url: string } | { status: "error"; message: string };
@@ -12,6 +13,11 @@ export type ImageState = { status: "off" | "loading" } | { status: "done"; url: 
 type Props = { brief: Brief | null; text: string; state: CopyState; error: string; image: ImageState };
 
 export function Draft({ brief, text, state, error, image }: Props) {
+  const product = brief?.product ?? "product";
+  const fileName = product.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "product";
+  // A post needs its headline from the copy. If the copy failed, show the photo on its own
+  const isPost = brief?.format === "Social Media Post" && state !== "error";
+
   return (
     <div className="grid gap-5">
       <article className="rounded-md border border-line bg-white p-6 shadow-paper sm:p-8" aria-busy={state === "waiting" || state === "writing"}>
@@ -41,7 +47,18 @@ export function Draft({ brief, text, state, error, image }: Props) {
         </p>
       </article>
 
-      {image.status !== "off" && <ConceptImage image={image} product={brief?.product ?? "product"} />}
+      {brief && isPost && image.status !== "loading" && state === "done" ? (
+        <PostImage
+          key={text}
+          aiPhoto={image.status === "done" ? image.url : ""}
+          problem={image.status === "error" ? image.message : ""}
+          brief={brief}
+          hook={hookOf(text)}
+          fileName={fileName}
+        />
+      ) : (
+        image.status !== "off" && <ConceptImage image={isPost && image.status === "done" ? { status: "loading" } : image} product={product} fileName={fileName} tall={isPost} />
+      )}
     </div>
   );
 }
@@ -91,14 +108,13 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function ConceptImage({ image, product }: { image: ImageState; product: string }) {
+function ConceptImage({ image, product, fileName, tall }: { image: ImageState; product: string; fileName: string; tall: boolean }) {
   if (image.status === "error") {
     return <p role="status" className="rounded-md border border-line bg-white px-5 py-4 text-soft">{image.message}</p>;
   }
-  const name = product.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "product";
   return (
     <figure className="group rounded-md border border-line bg-white p-3 shadow-paper">
-      <div className="aspect-square overflow-hidden rounded-sm bg-desk">
+      <div className={`${tall ? "aspect-[4/5]" : "aspect-square"} overflow-hidden rounded-sm bg-desk`}>
         {image.status === "done" ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local blob, nothing to optimise
           <img src={image.url} alt={`AI-generated concept image of ${product}`} className="size-full object-cover transition-transform duration-700 ease-settle group-hover:scale-[1.035]" />
@@ -109,7 +125,7 @@ function ConceptImage({ image, product }: { image: ImageState; product: string }
       <figcaption className="flex flex-wrap items-center justify-between gap-3 px-2 pt-3 pb-1">
         <span className="text-[.95rem] text-soft">AI concept, not a photo of your product</span>
         {image.status === "done" && (
-          <a href={image.url} download={`${name}.jpg`} className="inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-line px-4 font-semibold text-deep transition-colors hover:border-cobalt hover:bg-field">
+          <a href={image.url} download={`${fileName}.jpg`} className="inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-line px-4 font-semibold text-deep transition-colors hover:border-cobalt hover:bg-field">
             Download image
           </a>
         )}
