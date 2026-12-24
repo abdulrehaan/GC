@@ -52,7 +52,8 @@ body, .stApp {
 /* Labels */
 .stTextInput label,
 .stTextArea label,
-.stSelectbox label {
+.stSelectbox label,
+.stCheckbox label p {
     color: #e5e7eb !important;
     font-size: 15px;
     font-weight: 600;
@@ -211,6 +212,7 @@ with st.form("product_form"):
             ["Social Media Post", "Product Description", "Promotional Email", "Ad Slogan"],
             index=0
         )
+        want_image = st.checkbox("Generate product image", value=True)
 
     submit = st.form_submit_button(
         "✨ Generate Marketing Content",
@@ -251,12 +253,13 @@ if submit:
                     raise ValueError(raw)
 
                 final = apply_rules(clean_generated_text(raw), tone)
-                image = generate_product_image(product, data["description"])
+                image = generate_product_image(data["product"], data["description"]) if want_image else None
 
                 # Keep the result so it survives reruns (e.g. clicking Download)
                 st.session_state["result"] = {
                     "text": final,
                     "image": image,
+                    "want_image": want_image,
                     "product": product,
                     "tone": tone,
                     "content_type": content_type,
@@ -271,7 +274,10 @@ if submit:
 # ────────────────────────────────────────────────
 result = st.session_state.get("result")
 if result:
-    col_text, col_image = st.columns([3, 2])
+    if result["want_image"]:
+        col_text, col_image = st.columns([3, 2])
+    else:
+        col_text, col_image = st.container(), None
 
     with col_text:
         with st.container(key="output_box"):
@@ -282,21 +288,22 @@ if result:
             """, unsafe_allow_html=True)
             st.markdown(to_display_markdown(result["text"]))
 
-    with col_image:
-        st.markdown("#### Product Visual")
-        if result["image"]:
-            st.image(result["image"], width="stretch")
-            buf = BytesIO()
-            result["image"].save(buf, format="PNG")
-            st.download_button(
-                "Download Image",
-                buf.getvalue(),
-                f"{result['product'].replace(' ', '_')}.png",
-                "image/png",
-                use_container_width=True
-            )
-        else:
-            st.info("Image generation unavailable.")
+    if col_image is not None:
+        with col_image:
+            st.markdown("#### Product Visual")
+            if result["image"]:
+                st.image(result["image"], caption="AI-generated concept, not a real product photo", width="stretch")
+                buf = BytesIO()
+                result["image"].save(buf, format="PNG")
+                st.download_button(
+                    "Download Image",
+                    buf.getvalue(),
+                    f"{result['product'].replace(' ', '_')}.png",
+                    "image/png",
+                    use_container_width=True
+                )
+            else:
+                st.info("Image generation unavailable.")
 
 # ────────────────────────────────────────────────
 # FOOTER

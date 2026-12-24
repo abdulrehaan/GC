@@ -1,38 +1,42 @@
+import base64
+from io import BytesIO
+
 import requests
 from PIL import Image
-from io import BytesIO
-from config import HF_API_KEY
-import time
 
-API_URL = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2"
-HEADERS = {"Authorization": f"Bearer {HF_API_KEY}"}
+from config import CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
+
+MODEL = "@cf/black-forest-labs/flux-1-schnell"  # Open model (Apache 2.0)
+MAX_PROMPT_CHARS = 2048
+
 
 def generate_product_image(product_name, description):
+    """Return a PIL image, or None if it could not be generated."""
+    if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
+        print("Image generation skipped: Cloudflare keys are missing from .env")
+        return None
+
     prompt = (
-        f"High quality realistic product photo of {product_name}. "
-        f"{description}. Studio lighting, white background, professional."
-    )
+        f"Realistic studio product photo of {product_name}, "
+        "white background, soft lighting, no text or logos. "
+        f"{description}"
+    )[:MAX_PROMPT_CHARS]
 
-    payload = {"inputs": prompt}
-
-    # Try twice (handles model cold start)
-    for attempt in range(2):
-        try:
-            response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=60)
-
-            if response.status_code == 200:
-                image = Image.open(BytesIO(response.content))
-                image.load()
-                return image
-        except (requests.RequestException, OSError) as e:
-            # The image is optional, so a failure must not block the copy
-            print(f"Image generation failed: {type(e).__name__}")
+    # The image is optional, so a failure must not block the copy
+    try:
+        response = requests.post(
+            f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/run/{MODEL}",
+            headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"},
+            json={"prompt": prompt, "steps": 4},
+            timeout=60,
+        )
+        if response.status_code != 200:
+            print(f"Image generation failed: HTTP {response.status_code}")
             return None
 
-        if response.status_code == 503:
-            time.sleep(15)  # wait for model to load
-            continue
-
-        break
-
-    return None
+        image = Image.open(BytesIO(base64.b64decode(response.json()["result"]["image"])))
+        image.load()
+        return image
+    except (requests.RequestException, OSError, ValueError, KeyError, TypeError) as e:
+        print(f"Image generation failed: {type(e).__name__}")
+        return None
