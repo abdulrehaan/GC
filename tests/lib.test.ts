@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { INK, isColor, textOn } from "../lib/brand.ts";
 import { createImagePrompt } from "../lib/image-prompt.ts";
 import { FORMATS, TONES, parseBrief } from "../lib/options.ts";
 import { createPrompt } from "../lib/prompt.ts";
@@ -114,4 +115,11 @@ test("post text always fits its width", () => {
 
 test("social posts get a photo in a real setting", () => {
   assert.ok(createImagePrompt("Lamp", "$5", "Social Media Post").startsWith("Candid photograph of a lamp, in"));
+});
+
+test("text stays readable on any brand colour", () => {
+  for (const light of ["#ffd83d", "#ffffff", "#7fd1ae"]) assert.equal(textOn(light), INK);
+  for (const dark of ["#000000", "#1d31bd", "#8f1d1d"]) assert.equal(textOn(dark), "#ffffff");
+  assert.ok(isColor("#A1b2C3"));
+  for (const bad of ["red", "#fff", null, "#12345g"]) assert.ok(!isColor(bad));
 });

@@ -11,7 +11,9 @@ It uses open-weight models through hosted APIs that offer free usage allowances.
 - **Four content types:** social media post, product description, promotional email and ad slogans
 - **Three tones:** Professional, Persuasive and Friendly
 - **Key features or keywords:** optional, treated as facts and worked into the copy
-- **Social post images:** a ready-to-post 1080 × 1350 image with your headline, product name and features on an AI photo. The headline can be edited, and you can use your own product photo, which never leaves your device
+- **Social post images:** a ready-to-post image in post (4:5), square or story (9:16) size, with your headline, product name and features on an AI photo. The headline can be edited, and you can use your own product photo, which never leaves your device
+- **Your brand:** add a logo and colour to post images. Both are saved in your browser only
+- **Share button:** on phones that support it, sends the post image straight to other apps
 - **Concept images:** optional, downloadable, and made separately so a failure never affects your copy
 - **Copy text:** one click gives you clean text without markdown symbols
 - **Responsive and accessible:** works on phones, with a keyboard, and with reduced motion
