@@ -240,5 +240,8 @@ const post = (url: string, body: Brief, signal: AbortSignal) =>
 
 async function readError(response: Response): Promise<string> {
   const data = await response.json().catch(() => null);
-  return typeof data?.error === "string" ? data.error : "Something went wrong. Please try again.";
+  if (typeof data?.error === "string") return data.error;
+  // Vercel's firewall can block a request before it reaches our code
+  if (response.status === 429) return "You've made a lot of requests. Wait a few minutes and try again.";
+  return "Something went wrong. Please try again.";
 }

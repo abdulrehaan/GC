@@ -1,9 +1,11 @@
 import { createImagePrompt } from "@/lib/image-prompt";
 import { parseBrief } from "@/lib/options";
+import { MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 
 const MODEL = "@cf/black-forest-labs/flux-1-schnell"; // Open model (Apache 2.0)
+const take = createLimiter();
 
 export async function POST(request: Request) {
   const parsed = parseBrief(await request.json().catch(() => null));
@@ -16,6 +18,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Images aren't set up yet. Your copy isn't affected." }, { status: 503 });
   }
 
+  const turn = take(visitorId(request.headers));
+  if (!turn.ok) {
+    return Response.json(
+      { error: `You've used your ${MAX_PER_WINDOW} images for now. ${waitText(turn.minutes)}` },
+      { status: 429, headers: { "Retry-After": String(turn.minutes * 60) } },
+    );
+  }
+
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL}`, {
       method: "POST",
@@ -24,6 +34,7 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(45_000),
     });
     if (response.status === 429) {
+      turn.refund();
       return Response.json({ error: "The free image limit has been reached. Your copy isn't affected." }, { status: 429 });
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -34,6 +45,7 @@ export async function POST(request: Request) {
 
     return new Response(image, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
   } catch (error) {
+    turn.refund();
     console.error("Image generation failed:", error instanceof Error ? error.message : error);
     return Response.json({ error: "The image couldn't be made. Your copy isn't affected." }, { status: 502 });
   }

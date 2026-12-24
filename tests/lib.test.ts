@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createImagePrompt } from "../lib/image-prompt.ts";
 import { FORMATS, TONES, parseBrief } from "../lib/options.ts";
 import { createPrompt } from "../lib/prompt.ts";
+import { createLimiter, visitorId } from "../lib/rate-limit.ts";
 import { cleanDraft, partial, toPlainText } from "../lib/text.ts";
 
 const input = { product: " Crème  Brûlée Kit ", audience: "Home cooks", features: "4 ramekins, $19.99", format: "Ad Slogans", tone: "Friendly" };
@@ -60,4 +61,32 @@ test("a partly shown draft is always valid", () => {
 
 test("copied text has no markdown symbols", () => {
   assert.equal(toPlainText("**Hook**  \n\n- one\n- **two** *now*\n\n#DeskLamp 5 * 3"), "Hook\n\n• one\n• two now\n\n#DeskLamp 5 * 3");
+});
+
+test("each visitor gets a limited number of turns per window", () => {
+  const take = createLimiter(2, 10 * 60_000);
+  assert.ok(take("a", 0).ok);
+  assert.ok(take("a", 60_000).ok);
+  assert.deepEqual(take("a", 120_000), { ok: false, minutes: 8 });
+  assert.ok(take("b", 120_000).ok, "other visitors are unaffected");
+  assert.ok(take("a", 600_000).ok, "the oldest turn has expired");
+  assert.ok(!take("a", 600_001).ok);
+});
+
+test("a refunded turn can be used again", () => {
+  const take = createLimiter(1, 60_000);
+  const turn = take("a", 0);
+  assert.ok(turn.ok);
+  turn.refund();
+  turn.refund();
+  assert.ok(take("a", 1).ok);
+  assert.ok(!take("a", 2).ok);
+});
+
+test("visitors are identified by address", () => {
+  const id = (value?: string) => visitorId(new Headers(value ? { "x-forwarded-for": value } : {}));
+  assert.equal(id("1.2.3.4, 5.6.7.8"), "1.2.3.4");
+  assert.equal(id("2001:db8:1:2:aaaa::1"), id("2001:db8:1:2:bbbb::9"));
+  assert.equal(id("::ffff:1.2.3.4"), "::ffff:1.2.3.4");
+  assert.equal(id(), "unknown");
 });

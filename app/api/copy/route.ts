@@ -1,10 +1,12 @@
 import Groq, { APIError, RateLimitError } from "groq-sdk";
 import { parseBrief } from "@/lib/options";
 import { createPrompt } from "@/lib/prompt";
+import { MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 
 const MODEL = "openai/gpt-oss-120b"; // Open-weight model (Apache 2.0)
+const take = createLimiter();
 
 /** Full details go to the server log. Visitors only see a short message. */
 function toMessage(error: unknown): { message: string; status: number } {
@@ -32,6 +34,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "The writing service isn't set up yet. The site owner needs to add an API key." }, { status: 500 });
   }
 
+  const turn = take(visitorId(request.headers));
+  if (!turn.ok) {
+    return Response.json(
+      { error: `You've used your ${MAX_PER_WINDOW} drafts for now. ${waitText(turn.minutes)}` },
+      { status: 429, headers: { "Retry-After": String(turn.minutes * 60) } },
+    );
+  }
+
   let completion;
   try {
     completion = await new Groq({ apiKey, maxRetries: 1, timeout: 45_000 }).chat.completions.create(
@@ -50,6 +60,7 @@ export async function POST(request: Request) {
       { signal: request.signal },
     );
   } catch (error) {
+    turn.refund(); // Nothing was written, so it doesn't count
     const { message, status } = toMessage(error);
     return Response.json({ error: message }, { status });
   }
