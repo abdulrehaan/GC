@@ -73,6 +73,15 @@ test("each visitor gets a limited number of turns per window", () => {
   assert.ok(!take("a", 600_001).ok);
 });
 
+test("the number of turns left counts down", () => {
+  const take = createLimiter(3, 60_000);
+  const left = (now: number) => {
+    const turn = take("a", now);
+    return turn.ok ? turn.left : -1;
+  };
+  assert.deepEqual([left(0), left(1), left(2), left(3), left(60_002)], [2, 1, 0, -1, 2]);
+});
+
 test("a refunded turn can be used again", () => {
   const take = createLimiter(1, 60_000);
   const turn = take("a", 0);

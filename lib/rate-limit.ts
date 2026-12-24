@@ -1,8 +1,10 @@
 export const MAX_PER_WINDOW = 5;
 export const WINDOW_MS = 10 * 60 * 1000;
+/** Response header that tells the page how many drafts the visitor has left. */
+export const LEFT_HEADER = "X-Drafts-Left";
 const MAX_TRACKED = 5000;
 
-type Result = { ok: true; refund: () => void } | { ok: false; minutes: number };
+type Result = { ok: true; left: number; refund: () => void } | { ok: false; minutes: number };
 
 /**
  * Counts requests per visitor in this server's memory. Vercel can run several servers
@@ -27,6 +29,7 @@ export function createLimiter(max = MAX_PER_WINDOW, windowMs = WINDOW_MS) {
 
     return {
       ok: true,
+      left: max - recent.length - 1,
       refund: () => {
         const times = visits.get(visitor);
         const index = times?.indexOf(now) ?? -1;
