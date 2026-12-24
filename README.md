@@ -1,311 +1,149 @@
-# 🚀 GenCopy
+# GenCopy
 
-**GenCopy** is an AI-powered content generation platform designed to help users generate, improve, summarize, and transform text using Large Language Models (LLMs). The project combines a user-friendly interface with AI inference through the **Groq API**, providing fast and context-aware responses.
+GenCopy is an AI marketing studio built with Streamlit. Enter your product details, pick a tone and a content type, and it writes the marketing copy and creates a matching concept image.
 
----
+It uses open-weight models through hosted APIs that offer free usage allowances.
 
-## 📌 About the Project
+## Features
 
-GenCopy was developed to explore how modern Large Language Models can be integrated into a practical software application rather than being used only through a conversational chatbot.
+- **Four content types:** social media post, product description, promotional email and ad slogans
+- **Three tones:** Professional, Persuasive and Friendly
+- **SEO keywords:** optional, worked into the copy
+- **Product images:** optional AI-generated concept images that you can download as PNG
+- **Fact-focused prompts:** the model is told to use only the details you provide
+- **Independent image step:** if the image fails, you still get your copy
 
-The system allows users to provide an input or instruction and generates an appropriate response based on the selected task and carefully designed prompts.
+## Tech stack
 
-The main goal of GenCopy is to make AI-assisted content generation **fast, structured, customizable, and easy to use**.
+| Part | Technology |
+|---|---|
+| App and interface | Python, Streamlit |
+| Text generation | [`openai/gpt-oss-120b`](https://console.groq.com/docs/model/openai/gpt-oss-120b) on Groq |
+| Image generation | [FLUX.1 schnell](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/) on Cloudflare Workers AI |
+| Image handling | Pillow |
+| Configuration | python-dotenv |
 
----
-
-## ✨ Features
-
-* 🤖 AI-powered content generation
-* ⚡ Fast AI inference using the Groq API
-* 🧠 Large Language Model integration
-* ✍️ Prompt-based content generation
-* 📝 Text summarization and transformation
-* 🎯 Context-aware responses
-* 🔄 Dynamic user input processing
-* 💻 Simple and user-friendly interface
-* 🔐 API key handled through environment variables
-* 📱 Responsive application design
-
----
-
-## 🏗️ How GenCopy Works
-
-The basic workflow of GenCopy is:
+## How it works
 
 ```text
-User Input
-    ↓
-Frontend Interface
-    ↓
-Backend / API Request
-    ↓
-Prompt Engineering
-    ↓
-Groq API
-    ↓
-Large Language Model
-    ↓
-Generated Response
-    ↓
-Frontend Display
+Product details
+      ↓
+Tidy the input            modules/preprocessing.py
+      ↓
+Build the prompt          modules/prompt_engineering.py
+      ↓
+Generate the copy         modules/ai_generator.py      → Groq
+      ↓
+Apply tone rules          modules/rules.py
+      ↓
+Generate the image        modules/image_generator.py   → Cloudflare (optional)
+      ↓
+Show the result           app.py
 ```
 
-The user's input is processed by the application and combined with an appropriate prompt. The request is then sent to the Groq API, which performs inference using the selected LLM. The generated response is returned to the application and displayed to the user.
+## Getting started
 
----
+### 1. Requirements
 
-## 🧠 Prompt Engineering
+- Python 3.13 (the version this project is tested with)
+- A [Groq](https://console.groq.com) account
+- A [Cloudflare](https://dash.cloudflare.com) account, only if you want images
 
-Prompt engineering is an important part of GenCopy.
-
-Instead of simply sending raw user input to the model, the application uses structured instructions to guide the LLM toward producing the desired type of response.
-
-For example, prompts can specify:
-
-* The role of the AI
-* The task to perform
-* The desired response format
-* The level of detail
-* Context provided by the user
-* Output requirements
-
-This helps make the generated responses more consistent and useful.
-
----
-
-## ⚡ Why Groq API?
-
-GenCopy uses the **Groq API** for LLM inference.
-
-Groq was selected because of its focus on high-speed inference, which is important for an interactive AI application where users expect responses quickly.
-
-Using an API-based architecture also allows GenCopy to communicate with powerful LLMs without requiring the model to run locally on the user's device.
-
----
-
-## 🆚 How GenCopy Is Different from ChatGPT
-
-GenCopy is not intended to simply recreate ChatGPT.
-
-The project focuses on building an **application around LLM capabilities**, where the AI is integrated into a specific workflow.
-
-Key differences include:
-
-| GenCopy                                               | General Chatbot                                |
-| ----------------------------------------------------- | ---------------------------------------------- |
-| Designed around specific content-generation workflows | General-purpose conversation                   |
-| Uses application-specific prompts                     | Primarily conversational interaction           |
-| Custom frontend and backend architecture              | Complete chatbot platform                      |
-| Integrates LLM inference through an API               | Model and platform are managed by the provider |
-| Can be customized for specific use cases              | Broad general-purpose usage                    |
-| Demonstrates practical LLM integration                | Primarily demonstrates conversational AI       |
-
-The main learning objective of GenCopy is understanding **how an LLM can become a component of a complete software system**.
-
----
-
-## 🛠️ Technologies Used
-
-### Frontend
-
-* HTML
-* CSS
-* JavaScript
-* [Add React / Next.js here if your project uses it]
-
-### Backend
-
-* [Add Node.js / Express / Python / Flask here based on your implementation]
-
-### AI
-
-* Large Language Models (LLMs)
-* Groq API
-* Prompt Engineering
-
-### Development
-
-* Git
-* GitHub
-* REST API
-
-> **Note:** Replace the bracketed technologies with the exact technologies used in your implementation.
-
----
-
-## 📂 Project Structure
-
-```text
-GenCopy/
-│
-├── frontend/
-│   ├── components/
-│   ├── pages/
-│   ├── styles/
-│   └── ...
-│
-├── backend/
-│   ├── routes/
-│   ├── controllers/
-│   ├── services/
-│   └── ...
-│
-├── .env
-├── README.md
-└── package.json
-```
-
-> The exact structure may vary depending on the implementation.
-
----
-
-## ⚙️ Installation
-
-### 1. Clone the repository
+### 2. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/GenCopy.git
+git clone https://github.com/abdulrehaan/GC.git
+cd GC
 ```
 
-### 2. Navigate to the project
+### 3. Create a virtual environment and install the packages
+
+Windows (PowerShell):
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+macOS or Linux:
 
 ```bash
-cd GenCopy
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-### 3. Install dependencies
+### 4. Add your API keys
 
-```bash
-npm install
-```
-
-### 4. Configure environment variables
-
-Create a `.env` file and add your Groq API key:
+Create a file named `.env` in the project folder:
 
 ```env
-GROQ_API_KEY=your_api_key_here
+GROQ_API_KEY=your_groq_api_key
+CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
+CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
 ```
 
-**Never commit your API key to GitHub.**
+| Variable | Required | Where to get it |
+|---|---|---|
+| `GROQ_API_KEY` | Yes | [Groq console](https://console.groq.com/keys) → API Keys |
+| `CLOUDFLARE_ACCOUNT_ID` | For images | Cloudflare dashboard → Workers AI → REST API |
+| `CLOUDFLARE_API_TOKEN` | For images | Same page → create a Workers AI API token |
 
-### 5. Start the application
+`.env` is listed in `.gitignore`. Never commit it or share your keys.
+
+### 5. Run the app
+
+Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+macOS or Linux:
 
 ```bash
-npm run dev
+.venv/bin/python -m streamlit run app.py
 ```
 
-The application should now be available locally.
+Open http://localhost:8501 in your browser. Press **Ctrl + C** in the terminal to stop the app.
 
----
-
-## 🔑 Environment Variables
-
-| Variable       | Description                                       |
-| -------------- | ------------------------------------------------- |
-| `GROQ_API_KEY` | API key used to access the Groq inference service |
-
----
-
-## 🔒 Security
-
-The Groq API key should be stored securely using environment variables.
-
-The `.env` file should be added to `.gitignore`:
+## Project structure
 
 ```text
-.env
-node_modules/
+GC/
+├── app.py                     Streamlit interface and main flow
+├── config.py                  Loads settings from .env
+├── modules/
+│   ├── preprocessing.py       Tidies the user's input
+│   ├── prompt_engineering.py  Prompts for each content type and tone
+│   ├── ai_generator.py        Text generation with Groq
+│   ├── rules.py               Tone rules applied after generation
+│   └── image_generator.py     Image generation with Cloudflare
+├── requirements.txt
+└── README.md
 ```
 
-API keys should never be hard-coded into frontend source code or publicly uploaded to GitHub.
+## Troubleshooting
 
----
+| Problem | What to try |
+|---|---|
+| `ModuleNotFoundError` | Install the packages and run the app with the same Python, as shown above |
+| `Groq API error` | Check `GROQ_API_KEY` and your usage limits in the Groq console |
+| `Image generation unavailable` | Check both Cloudflare values and your daily allowance, then restart the app. The terminal shows the reason |
 
-## 🎯 Project Objectives
+## Limitations
 
-The major objectives of GenCopy are:
+- The AI can still add claims you didn't provide. Check all copy before publishing it.
+- Images are AI-generated concepts, not photos of your actual product. Text and logos in them may be wrong.
+- Free allowances are limited and can change. See [Groq rate limits](https://console.groq.com/docs/rate-limits) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+- Product details are sent to Groq, and to Cloudflare when images are on. Don't enter confidential information.
 
-1. Understand how Large Language Models work in practical applications.
-2. Learn how to integrate an external AI API.
-3. Understand REST API communication.
-4. Apply prompt engineering techniques.
-5. Build a user-friendly AI-powered application.
-6. Learn how frontend and backend components communicate with an AI service.
-7. Handle AI-generated responses efficiently.
+## Possible improvements
 
----
+- Saved history of generated content
+- Export to a document or text file
+- More languages and content types
+- Automated tests
 
-## 🧩 Challenges Faced
+## Author
 
-One of the major challenges was integrating the Groq API and ensuring that the generated responses were relevant and consistent.
-
-Other challenges included:
-
-* Designing effective prompts
-* Handling API requests and responses
-* Managing errors and failed requests
-* Connecting frontend and backend components
-* Protecting API credentials
-* Improving the consistency of generated content
-
-These challenges helped improve understanding of debugging, API integration, prompt engineering, and real-world software development.
-
----
-
-## 🔮 Future Improvements
-
-Possible future improvements include:
-
-* 👤 User authentication
-* 💾 Saving generated content
-* 📚 Generation history
-* 🎨 More content-generation templates
-* 🌐 Multi-language support
-* 📊 Usage analytics
-* 🎛️ More control over AI parameters
-* 🔗 Integration with additional AI models
-* 📤 Export generated content
-* ☁️ Cloud deployment
-
----
-
-## 📚 What I Learned
-
-Through GenCopy, I gained practical experience with:
-
-* Large Language Models
-* Generative AI
-* API integration
-* Groq API
-* Prompt engineering
-* Frontend-backend communication
-* REST APIs
-* Environment variables
-* Debugging
-* AI application development
-
----
-
-## 👨‍💻 Author
-
-**[Your Name]**
-
-AI-powered content generation project built as part of my software development / academic project.
-
----
-
-## ⭐ Acknowledgements
-
-* Groq API for providing high-speed LLM inference
-* Open-source libraries and frameworks used in the project
-* Large Language Model research and generative AI technologies
-
----
-
-## 📄 License
-
-This project is intended for educational and development purposes.
-
-Add your preferred license here, such as **MIT License**, if applicable.
+Mohammed Abdul Rehaan ([@abdulrehaan](https://github.com/abdulrehaan))
