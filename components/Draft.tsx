@@ -3,20 +3,32 @@
 import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
-import type { Brief } from "@/lib/options";
+import { editsFor, type Brief, type EditKind } from "@/lib/options";
 import { hookOf, toPlainText } from "@/lib/text";
 import { PostImage } from "./PostImage";
 
 export type CopyState = "idle" | "waiting" | "writing" | "done" | "error";
 export type ImageState = { status: "off" | "loading" } | { status: "done"; url: string } | { status: "error"; message: string };
 
-type Props = { brief: Brief | null; text: string; state: CopyState; error: string; image: ImageState };
+type Props = {
+  brief: Brief | null;
+  text: string;
+  previous: string;
+  state: CopyState;
+  error: string;
+  image: ImageState;
+  busy: boolean;
+  onEdit: (kind: EditKind) => void;
+};
 
-export function Draft({ brief, text, state, error, image }: Props) {
+export function Draft({ brief, text, previous, state, error, image, busy, onEdit }: Props) {
   const product = brief?.product ?? "product";
   const fileName = product.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "product";
   // A post needs its headline from the copy. If the copy failed, show the photo on its own
   const isPost = brief?.format === "Social Media Post" && state !== "error";
+  // During a quick edit, the last finished draft and its post image stay on screen
+  const finished = state === "done" ? text : previous;
+  const shown = text || (state === "waiting" ? previous : "");
 
   return (
     <div className="grid gap-5">
@@ -29,31 +41,48 @@ export function Draft({ brief, text, state, error, image }: Props) {
           {state === "done" && <CopyButton key={text} text={text} />}
         </header>
 
-        {state === "error" && (
+        {error && (
           <p role="alert" className="mb-5 rounded-md bg-[#fdeaea] px-4 py-3 font-medium text-[#8f1d1d]">{error}</p>
         )}
 
-        {text ? (
-          <div className={`draft ${state === "writing" ? "writing" : ""}`}>
+        {shown ? (
+          <div className={`draft transition-opacity duration-300 ${state === "writing" ? "writing" : state === "waiting" ? "opacity-45" : ""}`}>
             <Markdown remarkPlugins={[remarkBreaks]} skipHtml disallowedElements={["a", "img"]} unwrapDisallowed>
-              {text}
+              {shown}
             </Markdown>
           </div>
         ) : (
           state !== "error" && <BlankPage writing={state === "waiting"} />
+        )}
+        {brief && finished && (
+          <div className="mt-7 border-t border-line pt-5">
+            <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Quick edits">
+              {editsFor(brief.format).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onEdit(kind)}
+                  className="min-h-11 rounded-lg border-[1.5px] border-line px-4 font-semibold text-deep transition-colors enabled:hover:border-cobalt enabled:hover:bg-field disabled:cursor-progress disabled:opacity-60"
+                >
+                  {kind === "New headline" && brief.format === "Promotional Email" ? "New subject line" : kind}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[.95rem] text-soft">Each edit counts as one draft.</p>
+          </div>
         )}
         <p className="sr-only" role="status">
           {state === "waiting" || state === "writing" ? "Writing your copy" : state === "done" ? "Your draft is ready" : ""}
         </p>
       </article>
 
-      {brief && isPost && image.status !== "loading" && state === "done" ? (
+      {brief && isPost && image.status !== "loading" && finished ? (
         <PostImage
-          key={text}
           aiPhoto={image.status === "done" ? image.url : ""}
           problem={image.status === "error" ? image.message : ""}
           brief={brief}
-          hook={hookOf(text)}
+          hook={hookOf(finished)}
           fileName={fileName}
         />
       ) : (

@@ -12,6 +12,8 @@ It uses open-weight models through hosted APIs that offer free usage allowances.
 - **Three tones:** Professional, Persuasive and Friendly
 - **Key features or keywords:** optional, treated as facts and worked into the copy
 - **Social post images:** a ready-to-post image in post (4:5), square or story (9:16) size, with your headline, product name and features on an AI photo. The headline can be edited, and you can use your own product photo, which never leaves your device
+- **Quick edits:** make a draft shorter, more fun, or give it a new headline without starting again. The image is kept
+- **Recent drafts:** your last 8 drafts are saved in your browser, so a refresh doesn't lose them
 - **Your brand:** add a logo and colour to post images. Both are saved in your browser only
 - **Share button:** on phones that support it, sends the post image straight to other apps
 - **Concept images:** optional, downloadable, and made separately so a failure never affects your copy
@@ -90,7 +92,7 @@ GC/
 - The AI can guess at features you didn't mention. Check all copy against the real product before publishing it.
 - AI images are concepts, not photos of your product. For social posts, use your own photo if you are advertising a real product.
 - Free allowances are limited, shared by everyone using your deployment, and can change. See [Groq rate limits](https://console.groq.com/docs/rate-limits) and [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
-- Each visitor can make 5 drafts and 5 images every 10 minutes. The count is kept in server memory, so it is approximate on hosts that run several servers.
+- Each visitor can make 5 drafts or edits and 5 images every 10 minutes. The count is kept in server memory, so it is approximate on hosts that run several servers.
 - Your brief is sent to Groq, and to Cloudflare when images are on. Don't enter confidential information.
 
 ## Author

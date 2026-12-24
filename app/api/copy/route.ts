@@ -1,6 +1,6 @@
 import Groq, { APIError, RateLimitError } from "groq-sdk";
-import { parseBrief } from "@/lib/options";
-import { createPrompt } from "@/lib/prompt";
+import { parseBrief, parseEdit } from "@/lib/options";
+import { createEditPrompt, createPrompt } from "@/lib/prompt";
 import { MAX_PER_WINDOW, createLimiter, visitorId, waitText } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
@@ -25,8 +25,11 @@ function toMessage(error: unknown): { message: string; status: number } {
 
 /** Streams one JSON object per line: {text}, then {done: true} or {error}. */
 export async function POST(request: Request) {
-  const parsed = parseBrief(await request.json().catch(() => null));
+  const input = await request.json().catch(() => null);
+  const parsed = parseBrief(input);
   if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
+  const change = parseEdit(input, parsed.brief.format);
+  if ("error" in change) return Response.json({ error: change.error }, { status: 400 });
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
@@ -49,7 +52,7 @@ export async function POST(request: Request) {
         model: MODEL,
         messages: [
           { role: "system", content: "You are a professional marketing copywriter." },
-          { role: "user", content: createPrompt(parsed.brief) },
+          { role: "user", content: change.edit ? createEditPrompt(parsed.brief, change.edit) : createPrompt(parsed.brief) },
         ],
         temperature: 0.5,
         top_p: 0.92,

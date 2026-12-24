@@ -13,6 +13,12 @@ const BUTTON = "inline-flex min-h-11 items-center rounded-lg border-[1.5px] bord
 /** A photo with the headline, product name and features set as real text. */
 export function PostImage({ aiPhoto, problem, brief, hook, fileName }: Props) {
   const [headline, setHeadline] = useState(hook);
+  const [lastHook, setLastHook] = useState(hook);
+  if (hook !== lastHook) {
+    // A quick edit wrote a new opening line
+    setLastHook(hook);
+    setHeadline(hook);
+  }
   const [own, setOwn] = useState(""); // The visitor's photo, which is never uploaded
   const [whole, setWhole] = useState(false);
   const [photoError, setPhotoError] = useState("");

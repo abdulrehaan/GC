@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { INK, isColor, textOn } from "../lib/brand.ts";
 import { createImagePrompt } from "../lib/image-prompt.ts";
-import { FORMATS, TONES, parseBrief } from "../lib/options.ts";
-import { createPrompt } from "../lib/prompt.ts";
+import { EDITS, FORMATS, TONES, editsFor, parseBrief, parseEdit } from "../lib/options.ts";
+import { createEditPrompt, createPrompt } from "../lib/prompt.ts";
 import { createLimiter, visitorId } from "../lib/rate-limit.ts";
+import { MAX_RECENT, parseRecent } from "../lib/recent.ts";
 import { shorten, wrap } from "../lib/post-image.ts";
 import { cleanDraft, featureList, hookOf, partial, toPlainText } from "../lib/text.ts";
 
@@ -122,4 +123,29 @@ test("text stays readable on any brand colour", () => {
   for (const dark of ["#000000", "#1d31bd", "#8f1d1d"]) assert.equal(textOn(dark), "#ffffff");
   assert.ok(isColor("#A1b2C3"));
   for (const bad of ["red", "#fff", null, "#12345g"]) assert.ok(!isColor(bad));
+});
+
+test("edits are checked before use", () => {
+  assert.deepEqual(parseEdit({}, "Ad Slogans"), {});
+  assert.deepEqual(parseEdit({ edit: { kind: "Shorter", draft: " Hi " } }, "Ad Slogans"), { edit: { kind: "Shorter", draft: "Hi" } });
+  for (const edit of [null, "x", {}, { kind: "Rude", draft: "Hi" }, { kind: "Shorter", draft: " " }, { kind: "Shorter", draft: 5 }, { kind: "Shorter", draft: "a".repeat(4001) }, { kind: "New headline", draft: "Hi" }]) {
+    assert.ok("error" in parseEdit({ edit }, "Ad Slogans"), JSON.stringify(edit)?.slice(0, 60));
+  }
+});
+
+test("every edit prompt has the draft, the facts and no gaps", () => {
+  for (const format of FORMATS) {
+    for (const kind of editsFor(format)) {
+      const prompt = createEditPrompt({ product: "Lamp", audience: "Students", features: "$5", format, tone: "Friendly" }, { kind, draft: "My draft" });
+      assert.ok(!prompt.includes("undefined") && prompt.includes("My draft") && prompt.includes("$5") && prompt.includes("FACTS"));
+    }
+  }
+  assert.equal(EDITS.length, 3);
+});
+
+test("saved drafts survive damaged storage", () => {
+  const good = { id: "1", time: 1, brief: { ...input, product: "Lamp" }, text: "Hi" };
+  assert.deepEqual(parseRecent(JSON.stringify([good, null, 5, { ...good, text: "" }, { ...good, brief: {} }, { ...good, time: "x" }])), [good]);
+  for (const bad of [null, "", "{", "{}", "null"]) assert.deepEqual(parseRecent(bad), []);
+  assert.equal(parseRecent(JSON.stringify(Array(20).fill(good))).length, MAX_RECENT);
 });

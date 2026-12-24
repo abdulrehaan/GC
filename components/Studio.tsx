@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FORMATS, LIMITS, TONES, parseBrief, type Brief } from "@/lib/options";
+import { FORMATS, LIMITS, TONES, parseBrief, type Brief, type Edit, type EditKind } from "@/lib/options";
 import { MAX_PER_WINDOW, WINDOW_MS } from "@/lib/rate-limit";
+import { MAX_RECENT, loadRecent, saveRecent, type Saved } from "@/lib/recent";
 import { cleanDraft, partial } from "@/lib/text";
 import { Draft, type CopyState, type ImageState } from "./Draft";
 import { MiniLayout } from "./MiniLayout";
+import { RecentDrafts } from "./RecentDrafts";
 
 const EMPTY: Brief = { product: "", audience: "", features: "", format: "Social Media Post", tone: "Persuasive" };
 const EXAMPLE = { product: "FocusNest Desk Lamp", audience: "Students", features: "3 brightness levels, USB charging, $24.99" };
@@ -22,6 +24,9 @@ export function Studio() {
   const [received, setState] = useState<CopyState>("idle");
   const [error, setError] = useState("");
   const [image, setImage] = useState<ImageState>({ status: "off" });
+  const [previous, setPrevious] = useState(""); // The finished draft a quick edit started from
+  const [project, setProject] = useState(0); // Changes with each new brief, but not with edits
+  const [recent, setRecent] = useState<Saved[]>([]);
 
   const draftRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -36,6 +41,9 @@ export function Studio() {
     },
     [],
   );
+
+  // Saved drafts only exist in the browser, so read them after the page loads
+  useEffect(() => setRecent(loadRecent()), []);
 
   // The model answers in one quick burst, so pace it to read as writing
   useEffect(() => {
@@ -53,6 +61,7 @@ export function Studio() {
 
   const state = received === "done" && shown < raw.length ? "writing" : received;
   const visible = received === "error" ? raw : partial(raw, shown);
+  const text = brief ? cleanDraft(visible, brief.tone) : "";
 
   const set = (change: Partial<Brief>) => setForm((current) => ({ ...current, ...change }));
   const missing = { product: touched && !form.product.trim(), audience: touched && !form.audience.trim() };
@@ -69,21 +78,16 @@ export function Studio() {
       return;
     }
 
-    run.current?.abort();
-    const controller = new AbortController();
-    run.current = controller;
     setBrief(parsed.brief);
-    setRaw("");
-    setShown(0);
-    startedAt.current = 0;
-    setError("");
-    setState("waiting");
-    void writeCopy(parsed.brief, controller.signal);
+    setPrevious("");
+    setProject((n) => n + 1);
+    const signal = begin();
+    void writeCopy(parsed.brief, signal);
     if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
     imageUrl.current = "";
     if (wantImage) {
       setImage({ status: "loading" });
-      void makeImage(parsed.brief, controller.signal);
+      void makeImage(parsed.brief, signal);
     } else {
       setImage({ status: "off" });
     }
@@ -92,14 +96,67 @@ export function Studio() {
     draftRef.current?.scrollIntoView({ block: "start" });
   }
 
-  async function writeCopy(body: Brief, signal: AbortSignal) {
+  function begin(): AbortSignal {
+    run.current?.abort();
+    const controller = new AbortController();
+    run.current = controller;
+    setRaw("");
+    setShown(0);
+    startedAt.current = 0;
+    setError("");
+    setState("waiting");
+    return controller.signal;
+  }
+
+  /** Shows a finished draft straight away, without the writing effect. */
+  function show(finished: string) {
+    startedAt.current = -Infinity;
+    setRaw(finished);
+    setShown(finished.length);
+    setState("done");
+  }
+
+  function editDraft(kind: EditKind) {
+    if (busy || !brief || !text) return;
+    setPrevious(text);
+    void writeCopy(brief, begin(), { kind, draft: text });
+    draftRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  function open(saved: Saved) {
+    if (busy) return;
+    begin();
+    if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
+    imageUrl.current = "";
+    setImage({ status: "off" });
+    setPrevious("");
+    setProject((n) => n + 1);
+    setForm(saved.brief);
+    setBrief(saved.brief);
+    show(saved.text);
+    draftRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  function remember(body: Brief, finished: string) {
+    // Another tab may have saved a draft since this page loaded
+    const next = [{ id: crypto.randomUUID(), time: Date.now(), brief: body, text: finished }, ...loadRecent()].slice(0, MAX_RECENT);
+    setRecent(next);
+    saveRecent(next);
+  }
+
+  async function writeCopy(body: Brief, signal: AbortSignal, edit?: Edit) {
     const fail = (message: string) => {
       if (signal.aborted) return;
+      if (edit) {
+        show(edit.draft); // A failed edit never loses the draft
+        setError(message);
+        return;
+      }
       setError(message);
       setState("error");
     };
     try {
-      const response = await post("/api/copy", body, signal);
+      const response = await post("/api/copy", edit ? { ...body, edit } : body, signal);
       if (!response.ok || !response.body) return fail(await readError(response));
 
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -117,8 +174,11 @@ export function Studio() {
           if (data.text) full += data.text;
           if (data.done || data.error) {
             if (signal.aborted) return;
+            if (data.error && edit) return fail(data.error);
             setRaw(full);
-            return data.error ? fail(data.error) : setState("done");
+            if (data.error) return fail(data.error);
+            remember(body, cleanDraft(full, body.tone));
+            return setState("done");
           }
         }
         if (full && !signal.aborted) {
@@ -204,13 +264,22 @@ export function Studio() {
               {state === "waiting" || state === "writing" ? "Writing…" : busy ? "Finishing the image…" : "Write my copy"}
             </button>
             <p id="limit-note" className="text-center text-[.95rem] text-soft">
-              Free to use, up to {MAX_PER_WINDOW} drafts and {MAX_PER_WINDOW} images every {WINDOW_MS / 60_000} minutes.
+              Free to use, up to {MAX_PER_WINDOW} drafts or edits and {MAX_PER_WINDOW} images every {WINDOW_MS / 60_000} minutes.
             </p>
           </div>
         </form>
 
-        <div ref={draftRef} className="scroll-mt-6">
-          <Draft brief={brief} text={brief ? cleanDraft(visible, brief.tone) : ""} state={state} error={error} image={image} />
+        <div ref={draftRef} className="min-w-0 scroll-mt-6">
+          <Draft key={project} brief={brief} text={text} previous={previous} state={state} error={error} image={image} busy={busy} onEdit={editDraft} />
+          <RecentDrafts
+            drafts={recent}
+            disabled={busy}
+            onOpen={open}
+            onClear={() => {
+              setRecent([]);
+              saveRecent([]);
+            }}
+          />
         </div>
       </div>
     </section>
@@ -241,7 +310,7 @@ function Field({ id, label, placeholder, value, max, onChange, error, hint, requ
   );
 }
 
-const post = (url: string, body: Brief, signal: AbortSignal) =>
+const post = (url: string, body: Brief & { edit?: Edit }, signal: AbortSignal) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
 
 async function readError(response: Response): Promise<string> {
