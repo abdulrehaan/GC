@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, RateLimitError
 
 # Load environment variables from .env
 load_dotenv()
@@ -34,6 +34,16 @@ def generate_content(prompt: str) -> str:
             raise ValueError("the text was cut off before it finished")
         print(f"DEBUG: Generated {len(text.split())} words")
         return text
+
+    except RateLimitError as e:
+        print(f"Groq rate limit reached: {e}")  # Full details stay in the terminal
+        try:
+            wait = float(e.response.headers.get("retry-after", 0))
+        except ValueError:
+            wait = 0
+        if wait > 60:
+            raise RuntimeError("The free usage limit has been reached. Please try again later.") from e
+        raise RuntimeError("Too many requests. Please wait a few seconds and try again.") from e
 
     except Exception as e:
         return f"Groq API error: {str(e)} – check key/quota or try again."
