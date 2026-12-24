@@ -118,7 +118,10 @@ GC/
 │   ├── prompt_engineering.py  Prompts for each content type and tone
 │   ├── ai_generator.py        Text generation with Groq
 │   ├── rules.py               Tone rules applied after generation
-│   └── image_generator.py     Image generation with Cloudflare
+│   ├── image_generator.py     Image generation with Cloudflare
+│   └── ui.py                  Hero, format cards and other page sections
+├── assets/style.css           Styles, hover effects and scroll animations
+├── .streamlit/config.toml     Theme colours
 ├── requirements.txt
 └── README.md
 ```

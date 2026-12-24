@@ -11,6 +11,7 @@ from modules.prompt_engineering import create_prompt
 from modules.ai_generator import generate_content
 from modules.rules import apply_rules
 from modules.image_generator import generate_product_image
+from modules.ui import load_styles, show_about, show_footer, show_form_heading, show_hero
 
 # ────────────────────────────────────────────────
 # PAGE CONFIG
@@ -23,174 +24,15 @@ st.set_page_config(
 )
 
 # ────────────────────────────────────────────────
-# CLEAN DARK UI (NO GLASSMORPHISM)
+# STYLES AND HERO
 # ────────────────────────────────────────────────
-st.markdown("""
-<style>
-/* Global */
-body, .stApp {
-    background-color: #0b1020;
-    color: #f8fafc;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-}
-
-/* Header */
-.main-title {
-    text-align: center;
-    font-size: 48px;
-    font-weight: 900;
-    color: #38bdf8;
-    margin: 20px 0 6px;
-}
-.subtitle {
-    text-align: center;
-    color: #94a3b8;
-    font-size: 18px;
-    margin-bottom: 36px;
-}
-
-/* Labels */
-.stTextInput label,
-.stTextArea label,
-.stSelectbox label,
-.stCheckbox label p {
-    color: #e5e7eb !important;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-/* Inputs – clean & readable */
-.stTextInput input,
-.stTextArea textarea,
-.stSelectbox select {
-    background-color: #f8fafc !important;
-    color: #0f172a !important;
-    font-size: 15px;
-    font-weight: 500;
-    border-radius: 10px;
-    padding: 12px 14px;
-    border: 1px solid #cbd5e1;
-}
-
-/* Placeholder */
-.stTextInput input::placeholder,
-.stTextArea textarea::placeholder {
-    color: #64748b !important;
-}
-
-/* Focus */
-.stTextInput input:focus,
-.stTextArea textarea:focus,
-.stSelectbox select:focus {
-    outline: none;
-    border: 1px solid #38bdf8 !important;
-    box-shadow: 0 0 0 2px rgba(56,189,248,0.25);
-}
-
-
-/* FIX: Generate button visibility */
-.stButton > button {
-    background-color: #2563eb !important;   /* professional blue */
-    color: #ffffff !important;              /* white text */
-    font-size: 16px;
-    font-weight: 700;
-    padding: 14px 24px;
-    border-radius: 10px;
-    border: none;
-}
-
-/* Hover state */
-.stButton > button:hover {
-    background-color: #1d4ed8 !important;
-    color: #ffffff !important;
-}
-
-/* Disabled state (important!) */
-.stButton > button:disabled {
-    background-color: #334155 !important;
-    color: #94a3b8 !important;
-}
-
-
-
-/* Output Box */
-.st-key-output_box {
-    background-color: #111827;
-    padding: 20px 22px;
-    border-radius: 14px;
-    border: 1px solid #1e293b;
-    margin: 14px 0;
-    line-height: 1.55;
-}
-
-/* Output Title */
-.output-title {
-    font-size: 24px;
-    font-weight: 800;
-    color: #38bdf8;
-    margin-bottom: 10px;
-}
-
-/* Tags */
-.tag {
-    display: inline-block;
-    background-color: #1e293b;
-    color: #e5e7eb;
-    padding: 6px 12px;
-    margin: 0 8px 8px 0;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-/* Tight text spacing */
-.st-key-output_box p {
-    margin: 6px 0;
-}
-.st-key-output_box ul {
-    margin: 6px 0 6px 18px;
-}
-.st-key-output_box li {
-    margin: 4px 0;
-}
-
-/* Footer */
-.footer {
-    text-align: center;
-    margin: 50px 0 24px;
-    color: #64748b;
-    font-size: 14px;
-    border-top: 1px solid #1e293b;
-    padding-top: 20px;
-}
-</style>
-""", unsafe_allow_html=True)
-
-# ────────────────────────────────────────────────
-# HEADER
-# ────────────────────────────────────────────────
-st.markdown("""
-<div style="text-align:center; margin-top:20px;">
-    <h1 style="
-        font-size:56px;
-        font-weight:900;
-        color:#4f9cff;
-        margin-bottom:8px;">
-        GenCopy
-    </h1>
-    <p style="
-        font-size:20px;
-        color:#94a3b8;
-        margin-top:0;">
-        AI-Powered Marketing Studio • Copy + Visuals • Built for Creators
-    </p>
-</div>
-""", unsafe_allow_html=True)
+load_styles()
+show_hero()
 
 # ────────────────────────────────────────────────
 # INPUT FORM
 # ────────────────────────────────────────────────
-st.markdown("### Enter Your Product Details")
+show_form_heading()
 
 with st.form("product_form"):
     colA, colB = st.columns([3, 2])
@@ -214,7 +56,7 @@ with st.form("product_form"):
         want_image = st.checkbox("Generate product image", value=True)
 
     submit = st.form_submit_button(
-        "✨ Generate Marketing Content",
+        "Write my copy",
         use_container_width=True
     )
 
@@ -242,7 +84,7 @@ if submit:
         st.error("Please fill all required fields.")
     else:
         st.session_state.pop("result", None)
-        with st.spinner("Generating high-quality marketing content..."):
+        with st.spinner("Writing your copy..."):
             try:
                 data = preprocess_inputs(product, audience, keywords)
                 prompt = create_prompt(data, tone, content_type)
@@ -263,7 +105,7 @@ if submit:
                     "tone": tone,
                     "content_type": content_type,
                 }
-                st.success("Generation complete!")
+                st.success("Your draft is ready.")
 
             except Exception as e:
                 st.error(str(e))
@@ -281,15 +123,14 @@ if result:
     with col_text:
         with st.container(key="output_box"):
             st.markdown(f"""
-            <div class="output-title">Generated {result["content_type"]}</div>
+            <div class="output-title">{result["content_type"]}</div>
             <span class="tag">{result["tone"]}</span>
-            <span class="tag">{result["content_type"]}</span>
             """, unsafe_allow_html=True)
             st.markdown(to_display_markdown(result["text"]))
 
     if col_image is not None:
         with col_image:
-            st.markdown("#### Product Visual")
+            st.markdown('<div class="output-title">Concept image</div>', unsafe_allow_html=True)
             if result["image"]:
                 st.image(result["image"], caption="AI-generated concept, not a real product photo", width="stretch")
                 buf = BytesIO()
@@ -305,10 +146,7 @@ if result:
                 st.info("Image generation unavailable.")
 
 # ────────────────────────────────────────────────
-# FOOTER
+# ABOUT AND FOOTER
 # ────────────────────────────────────────────────
-st.markdown("""
-<div class="footer">
-    GenCopy • AI Marketing Studio • 2026
-</div>
-""", unsafe_allow_html=True)
+show_about()
+show_footer()

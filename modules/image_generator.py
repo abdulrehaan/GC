@@ -1,4 +1,5 @@
 import base64
+import re
 from io import BytesIO
 
 import requests
@@ -8,6 +9,12 @@ from config import CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"  # Open model (Apache 2.0)
 MAX_PROMPT_CHARS = 2048
+# Prices and discounts get painted onto the image, often with wrong digits
+PRICE = re.compile(
+    r"(?:[$€£₹]|\b(?:Rs\.?|USD|INR|EUR|GBP))\s*\d[\d,.]*"
+    r"|\d[\d,.]*\s*(?:[$€£₹]|%(?:\s*off)?|(?:USD|INR|EUR|GBP|rupees|dollars)\b)",
+    re.IGNORECASE,
+)
 
 
 def generate_product_image(product_name, keywords=""):
@@ -20,6 +27,7 @@ def generate_product_image(product_name, keywords=""):
         f"Realistic studio product photo of {product_name}, "
         "white background, soft lighting, no text or logos."
     )
+    keywords = ", ".join(k.strip() for k in PRICE.sub("", keywords).split(",") if k.strip())
     if keywords:
         prompt += f" Related keywords: {keywords}"
     prompt = prompt[:MAX_PROMPT_CHARS]
