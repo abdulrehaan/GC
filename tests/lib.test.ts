@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { send } from "../lib/connection.ts";
 import { INK, isColor, textOn } from "../lib/brand.ts";
 import { firstAvailable } from "../lib/fallback.ts";
 import { createImagePrompt } from "../lib/image-prompt.ts";
@@ -167,4 +168,24 @@ test("the backup model is used only when it can help", async () => {
   assert.deepEqual(await run({ big: 900, small: 5 }), { error: 5, tried: ["big", "small"] });
   assert.deepEqual(await run({ big: 5, small: 900 }), { error: 5, tried: ["big", "small"] });
   assert.deepEqual(await run({ big: "bad key", small: "ok" }), { error: "bad key", tried: ["big"] });
+});
+
+test("a dead connection is swapped for a fresh one, and the request is sent once", async () => {
+  for (const alive of [true, false]) {
+    const sent: (string | undefined)[] = [];
+    const fake = ((url: string, init: RequestInit) => {
+      if (url === "/api/copy") {
+        sent.push(init.credentials);
+        return Promise.resolve(new Response("ok"));
+      }
+      return alive
+        ? Promise.resolve(new Response())
+        : new Promise((_, reject) => {
+            const hold = setTimeout(() => {}, 1000); // Keeps the test running until the check times out
+            init.signal!.addEventListener("abort", () => (clearTimeout(hold), reject(init.signal!.reason)));
+          });
+    }) as typeof fetch;
+    await send("/api/copy", { method: "POST" }, fake, 20);
+    assert.deepEqual(sent, [alive ? "same-origin" : "omit"]);
+  }
 });

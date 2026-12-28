@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { send } from "@/lib/connection";
 import { FORMATS, LIMITS, TONES, parseBrief, type Brief, type Edit, type EditKind } from "@/lib/options";
 import { MAX_PER_WINDOW, WINDOW_MS } from "@/lib/rate-limit";
 import { MAX_RECENT, loadRecent, saveRecent, type Saved } from "@/lib/recent";
@@ -311,7 +312,7 @@ function Field({ id, label, placeholder, value, max, onChange, error, hint, requ
 }
 
 const post = (url: string, body: Brief & { edit?: Edit }, signal: AbortSignal) =>
-  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+  send(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
 
 async function readError(response: Response): Promise<string> {
   const data = await response.json().catch(() => null);
